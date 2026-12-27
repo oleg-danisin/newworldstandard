@@ -90,3 +90,11 @@ CREATE TABLE IF NOT EXISTS staff (
   role TEXT NOT NULL CHECK (role IN ('editorial-editor', 'editorial-writer')),
   subscriber_access INTEGER NOT NULL DEFAULT 0 CHECK (subscriber_access IN (0, 1))
 );
+
+CREATE TABLE IF NOT EXISTS staff_mail_status (
+  user_id TEXT PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE,
+  attempted_at TEXT NOT NULL,
+  outcome TEXT NOT NULL,
+  provider_status INTEGER,
+  provider_code INTEGER
+);

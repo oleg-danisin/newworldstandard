@@ -1,5 +1,4 @@
 import { betterAuth } from 'better-auth';
-import { fail } from '../editorial/http.mjs';
 
 export function staffIdentity(env, request, waitUntil) {
   const db = env.NEWSROOM_DB;
@@ -9,6 +8,44 @@ export function staffIdentity(env, request, waitUntil) {
 
   function forwardCookies(headers) {
     for (const value of headers?.getSetCookie() ?? []) responseHeaders.append('set-cookie', value);
+  }
+
+  async function sendStaffMail(userId, message) {
+    const attemptedAt = new Date().toISOString();
+    let outcome = 'unconfigured';
+    let status = null;
+    let code = null;
+    try {
+      if (!env.NEWSROOM_EMAIL_TOKEN || !env.NEWSROOM_EMAIL_FROM || !env.NEWSROOM_CLOUDFLARE_ACCOUNT) return;
+      outcome = 'transport_error';
+      const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.NEWSROOM_CLOUDFLARE_ACCOUNT}/email/sending/send`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.NEWSROOM_EMAIL_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ from: env.NEWSROOM_EMAIL_FROM, ...message }),
+      });
+      status = response.status;
+      const delivery = await response.json().catch(() => null);
+      const errorCode = delivery?.errors?.[0]?.code;
+      code = Number.isInteger(errorCode) ? errorCode : null;
+      outcome = 'rejected';
+      if (response.ok && delivery?.success) {
+        const result = delivery.result;
+        if (result?.delivered?.length) outcome = 'delivered';
+        else if (result?.queued?.length) outcome = 'queued';
+        else if (result?.suppressed_recipients?.length) outcome = 'suppressed';
+        else if (result?.permanent_bounces?.length) outcome = 'bounced';
+        else if (result?.message_id) outcome = 'accepted';
+      }
+    } finally {
+      await db.prepare(`INSERT INTO staff_mail_status (user_id, attempted_at, outcome, provider_status, provider_code)
+        VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET attempted_at = excluded.attempted_at,
+        outcome = excluded.outcome, provider_status = excluded.provider_status, provider_code = excluded.provider_code
+        WHERE excluded.attempted_at >= staff_mail_status.attempted_at`)
+        .bind(userId, attemptedAt, outcome, status, code).run();
+    }
   }
 
   const auth = betterAuth({
@@ -36,22 +73,7 @@ export function staffIdentity(env, request, waitUntil) {
         const text = account
           ? `Reset the password for ${member.username}: ${link.href}\n\nThis link expires in one hour.`
           : `You have been invited to the New World Standard newsroom as ${member.username}.\n\nSet your password: ${link.href}\n\nThis link expires in one hour.`;
-        if (!env.NEWSROOM_EMAIL_TOKEN || !env.NEWSROOM_EMAIL_FROM || !env.NEWSROOM_CLOUDFLARE_ACCOUNT) {
-          throw new Error('The newsroom email sender is not configured');
-        }
-        const email = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.NEWSROOM_CLOUDFLARE_ACCOUNT}/email/sending/send`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${env.NEWSROOM_EMAIL_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ from: env.NEWSROOM_EMAIL_FROM, to: [user.email], subject, text }),
-        });
-        if (!email.ok) throw new Error(`Newsroom email was rejected (${email.status})`);
-        const delivery = await email.json();
-        if (!delivery.success || delivery.result?.suppressed_recipients?.length || delivery.result?.permanent_bounces?.length) {
-          throw new Error('Newsroom email was not accepted for delivery');
-        }
+        await sendStaffMail(user.id, { to: [user.email], subject, text });
       },
     },
     session: { expiresIn: 43200, updateAge: 3600 },
