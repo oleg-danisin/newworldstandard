@@ -1,4 +1,3 @@
-const { readFileSync } = require('node:fs');
 const { marked } = require('marked');
 const sanitizeHtml = require('sanitize-html');
 const { SITE, escapeHtml } = require('./article.cjs');
@@ -62,7 +61,7 @@ function articleList(id, heading, items) {
 }
 
 function renderArticle({ title, deck, author, category, cover, tags, topics, body, bodyFormat, slug, date, discovery }, {
-  preview = false, template = readFileSync('templates/article-template.html', 'utf8'),
+  preview = false, template,
 } = {}) {
   const details = normalizeDiscovery(discovery);
   const byline = authors.get(author) ?? {};

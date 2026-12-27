@@ -8,6 +8,7 @@ const { seedTags, validateCatalog, resolveTopics } = require('../editorial/tags.
 const { collectLegacyArticles, writeTopicPages } = require('./build-topics.js');
 
 const output = 'dist';
+const articleTemplate = fs.readFileSync('templates/article-template.html', 'utf8');
 const staging = fs.mkdtempSync('.site-build-');
 const entries = fs.readdirSync('articles', { withFileTypes: true });
 const published = [];
@@ -71,7 +72,7 @@ try {
         filter: file => file === media || /^[0-9a-f-]{36}\.(?:jpg|png|gif|webp|mp4|webm)$/.test(path.basename(file)),
       });
     }
-    fs.writeFileSync(path.join(directory, 'index.html'), renderArticle(details));
+    fs.writeFileSync(path.join(directory, 'index.html'), renderArticle(details, { template: articleTemplate }));
     published.push(details);
   }
 

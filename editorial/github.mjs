@@ -1,4 +1,4 @@
-import matter from 'gray-matter';
+import yaml from 'js-yaml';
 import { mediaBytes } from './media.mjs';
 import { mediaTypes, privateMediaId } from './media-types.mjs';
 import renderer from './render.cjs';
@@ -76,12 +76,13 @@ export function githubPublisher(config) {
     const publicSource = path => paths.has(privateMediaId(path)) ? `/${paths.get(privateMediaId(path))}` : path;
     const content = paths.size ? renderBody(body, bodyFormat, publicSource) : body;
     const format = paths.size ? 'html' : bodyFormat;
-    const markdown = matter.stringify({ content }, {
+    const metadata = {
       title, deck, author, category, cover: publicSource(cover), tags, date: publishStartedAt,
       ...(format === 'html' && { bodyFormat: format }),
       ...(discovery && Object.keys(discovery).length && { discovery }),
       ...(tagIds?.length && { tagIds }),
-    });
+    };
+    const markdown = `---\n${yaml.safeDump(metadata).trim()}\n---\n${content}${content.endsWith('\n') ? '' : '\n'}`;
     const path = `/contents/${directory}/index.md`;
     const existing = async () => {
       const response = await github(`${path}?ref=${encodeURIComponent(branch)}`);

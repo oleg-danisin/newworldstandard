@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { editorialHandler } from '../editorial/handler.mjs';
 import { githubTagRepository } from '../editorial/github.mjs';
 
 const origin = 'https://newsroom.test';
+const articleTemplate = readFileSync(new URL('../templates/article-template.html', import.meta.url), 'utf8');
 const draft = { title: 'A tagged article', deck: 'Deck', author: 'Staff', category: 'Ideas', body: 'Reporting.', tags: [] };
 
 function fixture() {
@@ -23,7 +25,7 @@ function fixture() {
   };
   async function request(actor, path, method = 'GET', input) {
     const handler = editorialHandler({
-      tagRepository,
+      articleTemplate, tagRepository,
       identity: { getUser: async () => actor && { id: actor, app_metadata: { roles: [actor === 'editor' ? 'editorial-editor' : 'editorial-writer'] } } },
       storage: () => ({
         get: async id => stories.get(id),

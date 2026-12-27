@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { editorialHandler } from '../editorial/handler.mjs';
 import { githubPublisher } from '../editorial/github.mjs';
 import { CHUNK_SIZE, privateMediaPath } from '../editorial/media-types.mjs';
 
 const origin = 'https://newsroom.test';
+const articleTemplate = readFileSync(new URL('../templates/article-template.html', import.meta.url), 'utf8');
 const storyId = '77777777-7777-4777-8777-777777777777';
 const videoType = 'video/mp4';
 const draft = {
@@ -41,6 +43,7 @@ function fixture() {
 
   async function request(user, path, method = 'GET', body, headers = {}) {
     const handler = editorialHandler({
+      articleTemplate,
       identity: { getUser: async () => user && { id: user, app_metadata: { roles: [user === 'editor' ? 'editorial-editor' : 'editorial-writer'] } } },
       storage: () => ({
         get: async id => stories.get(id),

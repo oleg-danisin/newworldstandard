@@ -9,6 +9,7 @@ import { githubPublisher } from '../editorial/github.mjs';
 import { editorialHandler } from '../editorial/handler.mjs';
 
 const origin = 'https://newworldstandard.test';
+const articleTemplate = readFileSync(new URL('../templates/article-template.html', import.meta.url), 'utf8');
 const date = '2026-12-27T09:00:00.000Z';
 const draft = {
   title: `Reporting "after dark" & <before dawn>`,
@@ -55,7 +56,7 @@ function fixture() {
     const role = actor === 'editor' ? 'editorial-editor' : actor === 'visitor' ? 'subscriber' : 'editorial-writer';
     const handler = editorialHandler({
       identity: { getUser: async () => actor && { id: actor, app_metadata: { roles: [role] } } },
-      storage, publish, now: () => date,
+      storage, publish, articleTemplate, now: () => date,
     });
     return handler(new Request(`${origin}/api/editorial${route}`, {
       method,
