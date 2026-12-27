@@ -21,6 +21,28 @@ export function storyStorage(db) {
       const keys = results.slice(0, 24).map(row => row.id);
       return { keys, cursor: results.length > 24 ? keys.at(-1) : null };
     },
+    async reviewQueue(statuses, after) {
+      const placeholders = statuses.map(() => '?').join(', ');
+      const before = after ? 'AND (updatedAt, id) < (?, ?)' : '';
+      const bindings = after ? [...statuses, after.date, after.id] : statuses;
+      const [page, totals] = await db.batch([
+        db.prepare(`SELECT id, title, author, deck, updatedAt, status FROM (
+          SELECT id, json_extract(data, '$.title') AS title, json_extract(data, '$.author') AS author,
+            json_extract(data, '$.deck') AS deck, json_extract(data, '$.updatedAt') AS updatedAt,
+            json_extract(data, '$.status') AS status FROM stories
+        ) WHERE status IN (${placeholders}) ${before}
+        ORDER BY updatedAt DESC, id DESC LIMIT 25`).bind(...bindings),
+        db.prepare(`SELECT json_extract(data, '$.status') AS status, COUNT(*) AS total
+          FROM stories GROUP BY status`),
+      ]);
+      const stories = page.results.slice(0, 24);
+      const last = stories.at(-1);
+      return {
+        stories,
+        cursor: page.results.length > 24 ? `${last.updatedAt}/${last.id}` : null,
+        byStatus: Object.fromEntries(totals.results.map(row => [row.status, row.total])),
+      };
+    },
   };
 }
 

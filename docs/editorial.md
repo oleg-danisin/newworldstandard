@@ -2,6 +2,8 @@
 
 Open `/admin/` to sign in. A writer can save private drafts, preview the saved article in the site template, submit it for review, and see any requested changes. An editor can access all stories, return them to draft with a note, approve them, and send approved stories to the production build. Approving and publishing are separate actions.
 
+Editors land on **Editor dashboard**. Open **In review** to read a submission, request changes, or approve it. Open **Ready to publish** to publish an approved story or retry an interrupted publication. The **Dashboard** button above an open story returns to the queues.
+
 Write or paste formatted copy into the article canvas. The toolbar changes headings, emphasis, lists, quotes, links, images, video, and tables directly on the page. A draft starts autosaving once it has a headline. Use **Save draft** or **⌘S / Ctrl+S** to save immediately. Previously saved Markdown drafts open as formatted documents and are saved as rich text after editing.
 
 - **Import Word** accepts `.docx` files up to 12 MB. It brings in headings, emphasis, lists, quotes, links, tables, and supported embedded images. Choose whether to append the document or replace the body. Word page layout and custom typography are adapted to the article template. Save an older `.doc` as `.docx` before importing it.

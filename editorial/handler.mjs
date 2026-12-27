@@ -16,6 +16,10 @@ const { TAGS_PER_STORY, seedTags, resolveTopics } = taxonomy;
 const PREFIX = '/api/editorial';
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const CONFLICT = 'This story has changed. Reload it before trying again.';
+const REVIEW_QUEUES = new Map([
+  ['review', ['in_review']], ['ready', ['approved', 'publishing']],
+  ['drafts', ['draft']], ['published', ['published']],
+]);
 
 function field(value, name, maximum, trim = true) {
   if (typeof value !== 'string' || value.length > maximum) {
@@ -143,6 +147,21 @@ export function editorialHandler({ identity, storage, mediaStorage, newsletterSt
       }
       if (parts[1] === 'tags') return await tagRequest(request, parts, user, tagRepository);
       const store = storage();
+      if (route === '/review-queue' && request.method === 'GET') {
+        if (!user.editor) fail(403, 'An editor must access the review queue.');
+        const phase = url.searchParams.get('phase') ?? 'review';
+        if (!REVIEW_QUEUES.has(phase)) fail(400, 'Invalid review queue.');
+        const cursor = url.searchParams.get('cursor');
+        const [date, id, extra] = cursor?.split('/') ?? [];
+        if (cursor !== null && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(date)
+          || !ID.test(id ?? '') || extra !== undefined)) fail(400, 'Invalid review queue cursor.');
+        if (!store.reviewQueue) fail(503, 'The review queue is temporarily unavailable.');
+        const page = await store.reviewQueue(REVIEW_QUEUES.get(phase), cursor === null ? null : { date, id });
+        const counts = Object.fromEntries([...REVIEW_QUEUES].map(([key, statuses]) => [
+          key, statuses.reduce((count, status) => count + (page.byStatus[status] ?? 0), 0),
+        ]));
+        return json({ stories: page.stories, cursor: page.cursor, counts });
+      }
       if (parts[1] === 'media') return await uploadRequest(request, mediaStorage(), store, mayRead, user, parts);
       if (route === '/stories' && request.method === 'GET') {
         const after = url.searchParams.get('cursor');

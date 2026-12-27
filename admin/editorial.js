@@ -2,6 +2,7 @@ import { createComposer } from './composer.js';
 import { createDiscoveryEditor } from './discovery-editor.js';
 import { createTagEditor } from './tag-editor.js';
 import { setupSubscribers } from './subscribers.js';
+import { setupReviewDashboard } from './review-dashboard.js';
 
 const $ = selector => document.querySelector(selector);
 const form = $('#story-form');
@@ -30,6 +31,7 @@ let revision = 0;
 let nextSave;
 let saving;
 let noticeTimer;
+let sidebarLoaded = false;
 
 const composer = createComposer({
   onChange: markDirty, onCoverChange: setCover, prepareDraft: prepareMediaDraft,
@@ -42,6 +44,17 @@ const discoveryEditor = createDiscoveryEditor({
 });
 const tagEditor = createTagEditor({ api, onChange: markDirty });
 setupSubscribers(api);
+const dashboard = setupReviewDashboard({
+  api, run, labels,
+  canPublish: () => user?.publishEnabled !== false,
+  openStory: (id, { publish = false } = {}) => navigate(async () => {
+    if (!sidebarLoaded) await loadStories();
+    await openStory(id);
+    await enterWorkspace();
+    $('#story-heading').focus();
+    if (publish && ['approved', 'publishing'].includes(story.status)) confirmPublication();
+  }),
+});
 
 async function api(path, method = 'GET', body) {
   const response = await fetch(`/api/editorial${path}`, {
@@ -73,12 +86,14 @@ function controls() {
   headline.readOnly = deck.readOnly = busy || !editing;
   composer.setEditable(!busy && editing);
   $('#format-toolbar').hidden = !editing;
-  for (const button of document.querySelectorAll('.top-actions button, .workflow-actions button, .queue button, #sign-out, #open-discovery, #manage-tags')) {
+  for (const button of document.querySelectorAll('.top-actions button, .workflow-actions button, .editor-actions button, .queue button, .editor-dashboard button, #open-dashboard, #sign-out, #open-discovery, #manage-tags')) {
     button.disabled = busy;
   }
   $('#choose-tags').hidden = !editing;
   const publishingAvailable = user?.publishEnabled !== false;
   $('#manage-tags').hidden = !user?.editor || !publishingAvailable;
+  $('#dashboard-tags').hidden = !user?.editor || !publishingAvailable;
+  $('#open-dashboard').hidden = !user?.editor;
   $('#open-subscribers').hidden = !user?.manageSubscribers;
   $('#save').hidden = !editing;
   $('#preview').hidden = !story;
@@ -91,6 +106,7 @@ function controls() {
   publishButton.textContent = state === 'publishing' ? 'Retry publication' : 'Publish';
   $('#publish-offline').hidden = !canPublishStory || publishingAvailable;
   $('#show-return').hidden = !user?.editor || !['in_review', 'approved'].includes(state);
+  $('#editor-actions').hidden = !user?.editor || !['in_review', 'approved', 'publishing'].includes(state);
 }
 
 async function run(task) {
@@ -118,12 +134,29 @@ function setQueue(open) {
 function showSignIn() {
   user = null;
   $('#desk').hidden = true;
+  $('#editor-dashboard').hidden = true;
   $('#loading').hidden = true;
   $('#sign-out').hidden = true;
   $('#toggle-queue').hidden = true;
   $('#sign-in').hidden = false;
   listed.clear();
+  sidebarLoaded = false;
   show(null, { keepQuery: true });
+}
+
+async function enterDashboard({ focus = false } = {}) {
+  $('#desk').hidden = true;
+  $('#toggle-queue').hidden = true;
+  $('#editor-dashboard').hidden = false;
+  if (focus) $('#dashboard-heading').focus();
+  await dashboard.load();
+}
+
+async function enterWorkspace() {
+  $('#editor-dashboard').hidden = true;
+  $('#desk').hidden = false;
+  $('#toggle-queue').hidden = false;
+  if (!sidebarLoaded) await loadStories();
 }
 
 function setCover(path, change = true) {
@@ -227,6 +260,7 @@ async function loadStories(after) {
   if (!after) listed = new Map();
   for (const entry of data.stories) listed.set(entry.id, entry);
   cursor = data.cursor;
+  sidebarLoaded = true;
   $('#more').hidden = !cursor;
   renderList();
 }
@@ -242,11 +276,15 @@ async function signIn() {
   user = session.user;
   form.elements.category.replaceChildren(...session.categories.map(value => new Option(value, value)));
   for (const id of ['sign-in', 'choose-password', 'loading']) $(`#${id}`).hidden = true;
-  for (const id of ['sign-out', 'toggle-queue', 'desk']) $(`#${id}`).hidden = false;
+  $('#sign-out').hidden = false;
   show(null, { keepQuery: true });
-  await loadStories();
   void tagEditor.refresh().catch(() => {});
   const id = new URL(location.href).searchParams.get('story');
+  if (user.editor && !id) {
+    await enterDashboard();
+    return;
+  }
+  await enterWorkspace();
   if (id) await openStory(id);
 }
 
@@ -375,10 +413,18 @@ $('#open-discovery').addEventListener('click', () => {
   discoveryEditor.open({ readOnly: Boolean(story && story.status !== 'draft') });
 });
 $('#story-search').addEventListener('input', renderList);
-$('#new-story').addEventListener('click', () => navigate(() => {
+$('#open-dashboard').addEventListener('click', () => navigate(async () => {
   show(null);
-  headline.focus();
+  await enterDashboard({ focus: true });
 }));
+async function newStory() {
+  show(null);
+  await enterWorkspace();
+  headline.focus();
+}
+for (const selector of ['#new-story', '#dashboard-new']) {
+  $(selector).addEventListener('click', () => navigate(newStory));
+}
 $('#more').addEventListener('click', () => run(() => loadStories(cursor)));
 $('#reload').addEventListener('click', () => {
   if (!dirty || confirm('Reload the saved story and discard changes in this tab?')) run(async () => {
@@ -414,25 +460,30 @@ form.addEventListener('submit', event => {
   });
 });
 document.addEventListener('keydown', event => {
-  if (user && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's' && (!story || story.status === 'draft')) {
+  if (user && !$('#desk').hidden && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's' && (!story || story.status === 'draft')) {
     event.preventDefault();
     if (!document.querySelector('dialog[open]')) form.requestSubmit($('#save'));
   }
 });
-$('#story-actions').addEventListener('click', event => {
+function confirmPublication() {
+  $('#publication-summary').textContent = `“${story.title}” will be sent to the public site build.`;
+  $('#publish-dialog').showModal();
+}
+function storyAction(event) {
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (!action) return;
   if (action === 'submit' && !form.reportValidity()) return;
   if (action === 'publish') {
-    $('#publication-summary').textContent = `“${story.title}” will be sent to the public site build.`;
-    $('#publish-dialog').showModal();
+    confirmPublication();
     return;
   }
   run(async () => {
     if (action === 'submit') await saveDraft();
     await transition(action);
   });
-});
+}
+$('#story-actions').addEventListener('click', storyAction);
+$('#editor-actions').addEventListener('click', storyAction);
 $('#show-return').addEventListener('click', () => {
   $('#return-dialog').showModal();
   $('#return-form').elements.note.focus();

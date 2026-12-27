@@ -5,7 +5,7 @@ import Image from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
 import Placeholder from '@tiptap/extension-placeholder';
 import {
-  ArrowRight, Bold, CircleHelp, Eye, FileText, FileUp, Film, Image as ImageIcon, ImagePlus, Italic, Link, List, ListOrdered,
+  ArrowLeft, ArrowRight, Bold, CircleHelp, Eye, FileText, FileUp, Film, Image as ImageIcon, ImagePlus, Italic, Link, List, ListOrdered,
   LogOut, PanelLeft, Quote, Redo2, RemoveFormatting, Search, Settings2, SquarePen, Strikethrough,
   Table2, Tag, Tags, Underline, Undo2, UsersRound, createIcons,
 } from 'lucide';
@@ -49,7 +49,7 @@ const toggles = {
 };
 function drawIcons() {
   createIcons({ icons: {
-    ArrowRight, Bold, CircleHelp, Eye, FileText, FileUp, Film, Image: ImageIcon, ImagePlus, Italic, Link, List, ListOrdered,
+    ArrowLeft, ArrowRight, Bold, CircleHelp, Eye, FileText, FileUp, Film, Image: ImageIcon, ImagePlus, Italic, Link, List, ListOrdered,
     LogOut, PanelLeft, Quote, Redo2, RemoveFormatting, Search, Settings2, SquarePen, Strikethrough,
     Table2, Tag, Tags, Underline, Undo2, UsersRound,
   }, attrs: { 'aria-hidden': 'true' } });

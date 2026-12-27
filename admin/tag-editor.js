@@ -187,14 +187,16 @@ export function createTagEditor({ api, onChange }) {
     }
   });
 
-  $('#manage-tags').addEventListener('click', () => {
+  function openManager() {
     editing = undefined;
     editor.hidden = true;
     $('#tag-manager-search').value = '';
     renderManager();
     manager.showModal();
     refreshManager();
-  });
+  }
+  $('#manage-tags').addEventListener('click', openManager);
+  $('#dashboard-tags').addEventListener('click', openManager);
   $('#tag-manager-search').addEventListener('input', () => {
     feedback('tag-manager-status', renderManager() ? '' : 'No matching tags.');
   });

@@ -41,6 +41,36 @@
       </form>
     </section>
 
+    <section id="editor-dashboard" class="editor-dashboard" aria-labelledby="dashboard-heading" hidden>
+      <header class="dashboard-heading">
+        <div>
+          <h1 id="dashboard-heading" tabindex="-1">Editor dashboard</h1>
+          <p>Review submissions and publish approved stories.</p>
+        </div>
+        <div class="actions">
+          <button id="dashboard-tags" class="secondary" type="button" aria-haspopup="dialog" hidden><i data-lucide="tags"></i>Manage tags</button>
+          <button id="dashboard-new" class="primary" type="button"><i data-lucide="square-pen"></i>New story</button>
+        </div>
+      </header>
+      <div class="review-queue">
+        <div id="review-filters" class="review-filters" role="group" aria-label="Story status">
+          <button type="button" aria-pressed="true" data-phase="review">In review <span data-count hidden></span></button>
+          <button type="button" aria-pressed="false" data-phase="ready">Ready to publish <span data-count hidden></span></button>
+          <button type="button" aria-pressed="false" data-phase="drafts">Drafts <span data-count hidden></span></button>
+          <button type="button" aria-pressed="false" data-phase="published">Published <span data-count hidden></span></button>
+        </div>
+        <p id="review-connection" class="review-connection" hidden>Connect GitHub to publish approved stories.</p>
+        <div id="review-results" aria-busy="false">
+          <div id="review-columns" class="review-columns" aria-hidden="true" hidden>
+            <span>Story</span><span>Status</span><span>Updated</span><span></span>
+          </div>
+          <ul id="review-stories" class="review-stories" aria-label="Stories in this queue"></ul>
+          <p id="review-status" class="review-status" role="status" hidden></p>
+        </div>
+        <button id="review-more" type="button" class="quiet review-more" hidden>Load more stories</button>
+      </div>
+    </section>
+
     <div id="desk" class="desk" hidden>
       <aside id="story-queue" class="queue" aria-labelledby="stories-heading">
         <div class="queue-title"><h2 id="stories-heading">Stories</h2><button id="new-story" type="button" class="quiet icon-only" aria-label="New story" title="New story"><i data-lucide="square-pen"></i></button></div>
@@ -53,6 +83,7 @@
       <section class="workspace" aria-labelledby="story-heading">
         <header class="workspace-bar">
           <div class="document-state">
+            <button id="open-dashboard" type="button" class="quiet dashboard-back" aria-label="Editor dashboard" hidden><i data-lucide="arrow-left"></i><span>Dashboard</span></button>
             <i data-lucide="file-text"></i><h2 id="story-heading" tabindex="-1">New story</h2>
             <span id="story-status" class="status" hidden></span>
           </div>
@@ -62,6 +93,13 @@
             <button id="save" form="story-form" type="submit" class="primary">Save draft</button>
           </div>
         </header>
+
+        <div id="editor-actions" class="actions editor-actions" aria-label="Editorial actions" role="group" hidden>
+          <button type="button" id="show-return" class="secondary" hidden>Request changes</button>
+          <button type="button" data-action="approve" class="primary" hidden>Approve story</button>
+          <button type="button" data-action="publish" class="primary" hidden>Publish</button>
+          <p id="publish-offline" class="muted" hidden>Connect GitHub to publish approved stories.</p>
+        </div>
 
         <form id="story-form">
           <div class="writing-area">
@@ -133,12 +171,8 @@
               </ol>
               <div id="review-note" class="review-note" hidden><strong>Review note</strong><p></p></div>
               <p id="published" class="published-note" hidden>Sent to the site build. <a id="public-link">Open article</a> after the deploy finishes.</p>
-              <p id="publish-offline" class="muted" hidden>Connect GitHub to publish approved stories.</p>
               <div class="actions workflow-actions" id="story-actions">
                 <button type="button" data-action="submit" class="primary" hidden>Submit for review<i data-lucide="arrow-right"></i></button>
-                <button type="button" data-action="approve" class="primary" hidden>Approve story</button>
-                <button type="button" data-action="publish" class="primary" hidden>Publish</button>
-                <button type="button" id="show-return" class="secondary" hidden>Request changes</button>
                 <button type="button" id="reload" class="quiet" hidden>Reload story</button>
               </div>
             </section>
