@@ -9,6 +9,7 @@ import { privateMediaId } from './media-types.mjs';
 import { readTagIds, tagRequest, validateStoryTags } from './tag-handler.mjs';
 import { staffAddress } from './staff-login.mjs';
 import { manageSubscribers } from './newsletter.mjs';
+import { manageStaff } from './staff-handler.mjs';
 
 const { CATEGORIES, SITE, slugify, validCover } = article;
 const { bodyText, renderArticle, renderBody } = renderer;
@@ -72,7 +73,7 @@ function mayRead(story, user) {
   return story && (user.editor || story.owner === user.id);
 }
 
-export function editorialHandler({ identity, storage, mediaStorage, newsletterStorage, publish, publishEnabled = true, loginAliases = new Map(), articleTemplate, tagRepository = {
+export function editorialHandler({ identity, storage, mediaStorage, newsletterStorage, staffStorage, publish, publishEnabled = true, loginAliases = new Map(), articleTemplate, tagRepository = {
   read: async () => ({ tags: seedTags, version: null }),
   save: async () => fail(503, 'Connect the publishing repository to manage tags.'),
 }, now = () => new Date().toISOString() }) {
@@ -132,15 +133,24 @@ export function editorialHandler({ identity, storage, mediaStorage, newsletterSt
 
       const account = await identity.getUser();
       if (!account?.id) fail(401, 'Sign in to the editorial dashboard.');
-      const roles = account.app_metadata?.roles;
-      const editor = Array.isArray(roles) && roles.includes('editorial-editor');
-      if (!editor && !(Array.isArray(roles) && roles.includes('editorial-writer'))) {
+      const roles = Array.isArray(account.app_metadata?.roles) ? account.app_metadata.roles : [];
+      const superuser = roles.includes('superuser');
+      const editor = superuser || roles.includes('editorial-editor');
+      if (!editor && !roles.includes('editorial-writer')) {
         fail(403, 'This account has no editorial role.');
       }
-      const user = { id: account.id, email: account.email, editor, publishEnabled, manageSubscribers: editor && roles.includes('newsletter-manager') };
+      const user = {
+        id: account.id, email: account.email, editor, superuser, publishEnabled,
+        manageSubscribers: superuser || (editor && roles.includes('newsletter-manager')),
+      };
       if (route === '/session' && request.method === 'GET') return json({ user, categories: CATEGORIES });
 
       const parts = route.split('/');
+      if (parts[1] === 'staff') {
+        if (!superuser) fail(403, 'A super user must manage newsroom staff.');
+        if (!staffStorage) fail(503, 'Staff management is temporarily unavailable.');
+        return await manageStaff(request, parts, staffStorage(), identity, user, now);
+      }
       if (parts[1] === 'subscribers') {
         if (!user.manageSubscribers) fail(403, 'A newsletter manager must access the subscriber list.');
         return await manageSubscribers(request, parts, newsletterStorage(), now);

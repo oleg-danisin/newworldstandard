@@ -34,7 +34,11 @@ Publishing and shared tag edits write to the configured branch. Configure reposi
 
 ## Staff accounts and subscribers
 
-Create staff accounts in D1 by adding a user record and its staff record, with a lowercase email and a unique username. Assign `editorial-writer` or `editorial-editor`. Grant `subscriber_access` only to editors who should manage subscriber data. The account starts without a password. Request a reset via the newsroom sign-in form to send the initial invitation or a later reset. Links expire after one hour. The Cloudflare Free plan needs a verified destination address for each recipient.
+Super users can open **Manage staff** from the Editor dashboard to invite staff, change their role, grant editors subscriber access, or suspend and restore access. Writers work on their own drafts. Editors can review and publish shared work and manage tags. Super users have all newsroom permissions, including staff and subscriber management. A super user needs another super user to change their own access.
+
+Invited staff set their own passwords using an emailed link that expires after one hour. The Cloudflare Free plan needs a verified destination address for each recipient. After verifying the address, use **Resend invitation** on the pending account if needed. View **Recent access changes** to see who invited staff or changed their access. Suspending access closes sessions and invalidates outstanding invitation and reset links. Existing stories stay in the newsroom.
+
+For an existing D1 deployment, apply the idempotent newsroom schema before deploying staff management. Bootstrap the initial super user through the production D1 console by adding an active `staff_access` record with role `superuser` for the confirmed staff account. Staff access controls use that record when it exists and the original staff roles when it does not.
 
 Authorized editors can open **Subscribers** to look up email addresses, record opt-outs, and export a CSV of subscribed addresses. The public form records explicit consent and its timestamp in D1. Repeated signups preserve the original entry and any recorded opt-out. The form uses single opt-in and saves addresses for later newsletter delivery.
 

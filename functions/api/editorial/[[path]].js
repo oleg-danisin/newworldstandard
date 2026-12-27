@@ -3,6 +3,7 @@ import { editorialHandler } from '../../../editorial/handler.mjs';
 import { githubPublisher, githubTagRepository } from '../../../editorial/github.mjs';
 import { json } from '../../../editorial/http.mjs';
 import { staffIdentity } from '../../../cloudflare/staff.mjs';
+import { staffStorage } from '../../../cloudflare/staff-storage.mjs';
 import { mediaStorage, requestAllowed, storyStorage, subscriberStorage } from '../../../cloudflare/storage.mjs';
 
 export async function onRequest(context) {
@@ -32,6 +33,7 @@ export async function onRequest(context) {
       identity, articleTemplate, mediaStorage: media,
       storage: () => storyStorage(env.NEWSROOM_DB),
       newsletterStorage: () => subscriberStorage(env.NEWSROOM_DB),
+      staffStorage: () => staffStorage(env.NEWSROOM_DB),
       publishEnabled: Boolean(github.repo && github.branch && github.token),
       tagRepository: githubTagRepository(github),
       publish: githubPublisher({ ...github, mediaStorage: media }),

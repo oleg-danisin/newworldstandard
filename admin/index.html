@@ -48,6 +48,7 @@
           <p>Review submissions and publish approved stories.</p>
         </div>
         <div class="actions">
+          <button id="open-staff" class="secondary" type="button" hidden><i data-lucide="shield-check"></i>Manage staff</button>
           <button id="dashboard-tags" class="secondary" type="button" aria-haspopup="dialog" hidden><i data-lucide="tags"></i>Manage tags</button>
           <button id="dashboard-new" class="primary" type="button"><i data-lucide="square-pen"></i>New story</button>
         </div>
@@ -69,6 +70,36 @@
         </div>
         <button id="review-more" type="button" class="quiet review-more" hidden>Load more stories</button>
       </div>
+    </section>
+
+    <section id="staff-manager" class="editor-dashboard staff-manager" aria-labelledby="staff-heading" hidden>
+      <header class="dashboard-heading">
+        <div>
+          <h1 id="staff-heading" tabindex="-1">Staff</h1>
+          <p>Invite people and manage their newsroom access.</p>
+        </div>
+        <div class="actions">
+          <button id="staff-back" class="quiet" type="button"><i data-lucide="arrow-left"></i>Dashboard</button>
+          <button id="staff-invite" class="primary" type="button" aria-haspopup="dialog"><i data-lucide="user-plus"></i>Invite staff</button>
+        </div>
+      </header>
+      <div class="review-queue">
+        <form id="staff-search" class="staff-search">
+          <label class="search"><i data-lucide="search"></i><input type="search" name="query" placeholder="Name, username or email" aria-label="Find staff" maxlength="254"></label>
+          <button class="secondary" type="submit">Search</button>
+        </form>
+        <div id="staff-results" aria-busy="false">
+          <div id="staff-columns" class="review-columns staff-columns" aria-hidden="true" hidden><span>Staff member</span><span>Role</span><span>Account status</span><span></span></div>
+          <ul id="staff-members" class="review-stories" aria-label="Newsroom staff"></ul>
+          <p id="staff-message" class="review-status" role="status" hidden></p>
+          <button id="staff-more" class="quiet review-more" type="button" hidden>Load more staff</button>
+        </div>
+      </div>
+      <details id="staff-activity" class="staff-activity">
+        <summary>Recent access changes</summary>
+        <p id="staff-activity-message" class="muted" role="status" hidden></p>
+        <ul id="staff-events" class="staff-events"></ul>
+      </details>
     </section>
 
     <div id="desk" class="desk" hidden>
@@ -181,6 +212,32 @@
       </section>
     </div>
   </main>
+
+  <dialog id="staff-dialog" aria-labelledby="staff-dialog-heading">
+    <form id="staff-form">
+      <h2 id="staff-dialog-heading">Invite staff</h2>
+      <p id="staff-edit-identity" class="muted" hidden></p>
+      <fieldset id="staff-invite-fields">
+        <label>Name<input name="name" autocomplete="off" maxlength="100" required></label>
+        <label>Username<input name="username" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[A-Za-z][A-Za-z0-9._\-]{2,31}" required></label>
+        <label>Email address<input name="email" type="email" autocomplete="off" maxlength="254" required></label>
+      </fieldset>
+      <label><span id="staff-role-label">Role</span><select name="role" aria-labelledby="staff-role-label">
+        <option value="editorial-writer">Writer</option><option value="editorial-editor">Editor</option><option value="superuser">Super user</option>
+      </select></label>
+      <p id="staff-role-description" class="muted"></p>
+      <label id="staff-subscriber-option" class="staff-check" hidden><input name="subscribers" type="checkbox">Manage newsletter subscribers</label>
+      <label id="staff-access-state" hidden><span id="staff-access-label">Access</span><select name="state" aria-labelledby="staff-access-label"><option value="active">Enabled</option><option value="suspended">Suspended</option></select></label>
+      <p id="staff-suspension-help" class="muted" hidden>Suspending access signs this person out and invalidates their invitation and password reset links.</p>
+      <p id="staff-invite-help" class="muted">Cloudflare requires a verified destination address to send the invitation on this plan.</p>
+      <p id="staff-dialog-message" class="muted" role="status" hidden></p>
+      <div class="actions dialog-actions">
+        <button id="staff-resend" class="quiet staff-resend" type="button" hidden>Resend invitation</button>
+        <button id="staff-cancel" class="quiet" type="button">Cancel</button>
+        <button id="staff-save" class="primary" type="submit">Send invitation</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="subscriber-dialog" aria-labelledby="subscriber-heading">
     <header class="subscriber-header">

@@ -3,6 +3,7 @@ import { createDiscoveryEditor } from './discovery-editor.js';
 import { createTagEditor } from './tag-editor.js';
 import { setupSubscribers } from './subscribers.js';
 import { setupReviewDashboard } from './review-dashboard.js';
+import { setupStaffManagement } from './staff-management.js';
 
 const $ = selector => document.querySelector(selector);
 const form = $('#story-form');
@@ -44,6 +45,7 @@ const discoveryEditor = createDiscoveryEditor({
 });
 const tagEditor = createTagEditor({ api, onChange: markDirty });
 setupSubscribers(api);
+const staff = setupStaffManagement({ api, report, currentUser: () => user });
 const dashboard = setupReviewDashboard({
   api, run, labels,
   canPublish: () => user?.publishEnabled !== false,
@@ -93,6 +95,7 @@ function controls() {
   const publishingAvailable = user?.publishEnabled !== false;
   $('#manage-tags').hidden = !user?.editor || !publishingAvailable;
   $('#dashboard-tags').hidden = !user?.editor || !publishingAvailable;
+  $('#open-staff').hidden = !user?.superuser;
   $('#open-dashboard').hidden = !user?.editor;
   $('#open-subscribers').hidden = !user?.manageSubscribers;
   $('#save').hidden = !editing;
@@ -135,6 +138,8 @@ function showSignIn() {
   user = null;
   $('#desk').hidden = true;
   $('#editor-dashboard').hidden = true;
+  $('#staff-manager').hidden = true;
+  staff.clear();
   $('#loading').hidden = true;
   $('#sign-out').hidden = true;
   $('#toggle-queue').hidden = true;
@@ -147,6 +152,11 @@ function showSignIn() {
 async function enterDashboard({ focus = false } = {}) {
   $('#desk').hidden = true;
   $('#toggle-queue').hidden = true;
+  $('#staff-manager').hidden = true;
+  staff.clear();
+  const url = new URL(location.href);
+  url.searchParams.delete('view');
+  history.replaceState(null, '', url);
   $('#editor-dashboard').hidden = false;
   if (focus) $('#dashboard-heading').focus();
   await dashboard.load();
@@ -154,9 +164,24 @@ async function enterDashboard({ focus = false } = {}) {
 
 async function enterWorkspace() {
   $('#editor-dashboard').hidden = true;
+  $('#staff-manager').hidden = true;
   $('#desk').hidden = false;
   $('#toggle-queue').hidden = false;
   if (!sidebarLoaded) await loadStories();
+}
+
+async function enterStaff({ focus = false } = {}) {
+  if (!user?.superuser) return;
+  $('#editor-dashboard').hidden = true;
+  $('#desk').hidden = true;
+  $('#toggle-queue').hidden = true;
+  const url = new URL(location.href);
+  url.searchParams.delete('story');
+  url.searchParams.set('view', 'staff');
+  history.replaceState(null, '', url);
+  $('#staff-manager').hidden = false;
+  if (focus) $('#staff-heading').focus();
+  await staff.load();
 }
 
 function setCover(path, change = true) {
@@ -279,7 +304,12 @@ async function signIn() {
   $('#sign-out').hidden = false;
   show(null, { keepQuery: true });
   void tagEditor.refresh().catch(() => {});
-  const id = new URL(location.href).searchParams.get('story');
+  const params = new URL(location.href).searchParams;
+  const id = params.get('story');
+  if (user.superuser && params.get('view') === 'staff') {
+    await enterStaff();
+    return;
+  }
   if (user.editor && !id) {
     await enterDashboard();
     return;
@@ -417,6 +447,8 @@ $('#open-dashboard').addEventListener('click', () => navigate(async () => {
   show(null);
   await enterDashboard({ focus: true });
 }));
+$('#open-staff').addEventListener('click', () => navigate(() => enterStaff({ focus: true })));
+$('#staff-back').addEventListener('click', () => navigate(() => enterDashboard({ focus: true })));
 async function newStory() {
   show(null);
   await enterWorkspace();

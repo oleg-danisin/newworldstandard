@@ -6,8 +6,8 @@ import { TableKit } from '@tiptap/extension-table';
 import Placeholder from '@tiptap/extension-placeholder';
 import {
   ArrowLeft, ArrowRight, Bold, CircleHelp, Eye, FileText, FileUp, Film, Image as ImageIcon, ImagePlus, Italic, Link, List, ListOrdered,
-  LogOut, PanelLeft, Quote, Redo2, RemoveFormatting, Search, Settings2, SquarePen, Strikethrough,
-  Table2, Tag, Tags, Underline, Undo2, UsersRound, createIcons,
+  LogOut, PanelLeft, Quote, Redo2, RemoveFormatting, Search, Settings2, ShieldCheck, SquarePen, Strikethrough,
+  Table2, Tag, Tags, Underline, Undo2, UserPlus, UsersRound, createIcons,
 } from 'lucide';
 import { createMediaDialogs } from './media-dialogs.js';
 
@@ -50,8 +50,8 @@ const toggles = {
 function drawIcons() {
   createIcons({ icons: {
     ArrowLeft, ArrowRight, Bold, CircleHelp, Eye, FileText, FileUp, Film, Image: ImageIcon, ImagePlus, Italic, Link, List, ListOrdered,
-    LogOut, PanelLeft, Quote, Redo2, RemoveFormatting, Search, Settings2, SquarePen, Strikethrough,
-    Table2, Tag, Tags, Underline, Undo2, UsersRound,
+    LogOut, PanelLeft, Quote, Redo2, RemoveFormatting, Search, Settings2, ShieldCheck, SquarePen, Strikethrough,
+    Table2, Tag, Tags, Underline, Undo2, UserPlus, UsersRound,
   }, attrs: { 'aria-hidden': 'true' } });
 }
 

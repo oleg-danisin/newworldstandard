@@ -64,7 +64,8 @@ export function staffIdentity(env, request, waitUntil) {
       async sendResetPassword({ user, token }) {
         const account = await db.prepare('SELECT 1 FROM account WHERE userId = ? AND providerId = ?')
           .bind(user.id, 'credential').first();
-        const member = await db.prepare('SELECT username FROM staff WHERE user_id = ?').bind(user.id).first();
+        const member = await db.prepare(`SELECT s.username FROM staff s LEFT JOIN staff_access p ON p.user_id = s.user_id
+          WHERE s.user_id = ? AND p.suspended_at IS NULL`).bind(user.id).first();
         if (!member) return;
         const site = env.NEWSROOM_ORIGIN || origin;
         const link = new URL('/admin/', site);
@@ -90,7 +91,8 @@ export function staffIdentity(env, request, waitUntil) {
     async resolveAddress(identifier) {
       const login = identifier.trim().toLowerCase();
       const field = login.includes('@') ? 'user.email' : 'staff.username';
-      const member = await db.prepare(`SELECT user.email FROM staff JOIN user ON user.id = staff.user_id WHERE ${field} = ?`)
+      const member = await db.prepare(`SELECT user.email FROM staff JOIN user ON user.id = staff.user_id
+        LEFT JOIN staff_access p ON p.user_id = staff.user_id WHERE ${field} = ? AND p.suspended_at IS NULL`)
         .bind(login).first();
       return member?.email;
     },
@@ -103,7 +105,10 @@ export function staffIdentity(env, request, waitUntil) {
       forwardCookies(result.headers);
       const user = result.response?.user;
       if (!user) return null;
-      const member = await db.prepare('SELECT role, subscriber_access FROM staff WHERE user_id = ?').bind(user.id).first();
+      const member = await db.prepare(`SELECT COALESCE(p.role, s.role) AS role,
+        COALESCE(p.subscriber_access, s.subscriber_access) AS subscriber_access
+        FROM staff s LEFT JOIN staff_access p ON p.user_id = s.user_id
+        WHERE s.user_id = ? AND p.suspended_at IS NULL`).bind(user.id).first();
       if (!member) return null;
       const roles = [member.role];
       if (member.subscriber_access) roles.push('newsletter-manager');

@@ -98,3 +98,21 @@ CREATE TABLE IF NOT EXISTS staff_mail_status (
   provider_status INTEGER,
   provider_code INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS staff_access (
+  user_id TEXT PRIMARY KEY REFERENCES staff(user_id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('superuser', 'editorial-editor', 'editorial-writer')),
+  subscriber_access INTEGER NOT NULL CHECK (subscriber_access IN (0, 1)),
+  suspended_at TEXT,
+  revision TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS staff_activity (
+  id TEXT PRIMARY KEY,
+  actor_id TEXT NOT NULL REFERENCES user(id),
+  subject_id TEXT NOT NULL REFERENCES user(id),
+  action TEXT NOT NULL CHECK (action IN ('invited', 'invitation_resent', 'access_changed', 'suspended', 'restored')),
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS staff_activity_recent ON staff_activity (created_at DESC, id DESC);
