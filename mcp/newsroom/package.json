@@ -1,0 +1,22 @@
+{
+  "name": "new-world-standard-newsroom-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test protocol-check.mjs actions-check.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "yauzl": "3.4.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "yazl": "3.3.1"
+  }
+}

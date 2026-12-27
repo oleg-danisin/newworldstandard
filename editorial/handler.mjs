@@ -29,7 +29,7 @@ function field(value, name, maximum, trim = true) {
   return trim ? value.trim() : value;
 }
 
-function draft(input) {
+export function draftFields(input) {
   const title = field(input.title, 'Headline', 180);
   if (!title) fail(422, 'Enter a headline before saving.');
   const category = field(input.category, 'Section', 40);
@@ -59,6 +59,15 @@ function draft(input) {
     ...(Object.hasOwn(input, 'tagIds') && { tagIds: readTagIds(input.tagIds) }),
     ...(searchDetails && { discovery: searchDetails }),
   };
+}
+
+export function reviewSubmission(story) {
+  if (story.status !== 'draft') fail(409, 'Only drafts can be submitted.');
+  const html = renderBody(story.body, story.bodyFormat);
+  if (!story.deck || !story.author || (!bodyText(html) && !/<(?:img|video)\b[^>]*\bsrc="[^"]+"/.test(html))) {
+    fail(422, 'Add a deck, byline and article body before submitting.');
+  }
+  return { status: 'in_review', reviewNote: '' };
 }
 
 function articleResponse(story, status) {
@@ -182,7 +191,7 @@ export function editorialHandler({ identity, storage, mediaStorage, newsletterSt
       }
       if (route === '/stories' && request.method === 'POST') {
         const story = {
-          ...draft(await readInput(request)), id: randomUUID(), owner: user.id,
+          ...draftFields(await readInput(request)), id: randomUUID(), owner: user.id,
           status: 'draft', version: 1, updatedAt: now(), reviewNote: '',
         };
         await validateStoryTags(story, undefined, tagRepository);
@@ -232,19 +241,14 @@ export function editorialHandler({ identity, storage, mediaStorage, newsletterSt
       switch (action) {
         case undefined: {
           if (story.status !== 'draft') fail(409, 'Only drafts can be edited.');
-          const changes = draft(input);
+          const changes = draftFields(input);
           await validateStoryTags(changes, story, tagRepository);
           await articleMedia({ ...changes, id: story.id }, mediaStorage);
           result = await save(changes);
           break;
         }
         case 'submit': {
-          if (story.status !== 'draft') fail(409, 'Only drafts can be submitted.');
-          const html = renderBody(story.body, story.bodyFormat);
-          if (!story.deck || !story.author || (!bodyText(html) && !/<(?:img|video)\b[^>]*\bsrc="[^"]+"/.test(html))) {
-            fail(422, 'Add a deck, byline and article body before submitting.');
-          }
-          result = await save({ status: 'in_review', reviewNote: '' });
+          result = await save(reviewSubmission(story));
           break;
         }
         case 'return': {

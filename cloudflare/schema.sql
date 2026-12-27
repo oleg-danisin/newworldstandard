@@ -116,3 +116,24 @@ CREATE TABLE IF NOT EXISTS staff_activity (
 );
 
 CREATE INDEX IF NOT EXISTS staff_activity_recent ON staff_activity (created_at DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS newsroom_agent_tokens (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES staff(user_id) ON DELETE CASCADE,
+  digest TEXT NOT NULL UNIQUE,
+  label TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS newsroom_agent_tokens_owner ON newsroom_agent_tokens (user_id, expires_at);
+
+CREATE TABLE IF NOT EXISTS newsroom_import_images (
+  asset_id TEXT PRIMARY KEY REFERENCES media(id) ON DELETE CASCADE,
+  story_id TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS newsroom_import_images_story ON newsroom_import_images (story_id);
+CREATE INDEX IF NOT EXISTS newsroom_import_images_expiry ON newsroom_import_images (expires_at);

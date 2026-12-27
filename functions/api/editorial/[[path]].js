@@ -1,9 +1,11 @@
 import articleTemplate from '../../../templates/article-template.html';
 import { editorialHandler } from '../../../editorial/handler.mjs';
+import { automationHandler } from '../../../editorial/automation.mjs';
 import { githubPublisher, githubTagRepository } from '../../../editorial/github.mjs';
 import { json } from '../../../editorial/http.mjs';
 import { staffIdentity } from '../../../cloudflare/staff.mjs';
 import { staffStorage } from '../../../cloudflare/staff-storage.mjs';
+import { automationStorage } from '../../../cloudflare/automation-storage.mjs';
 import { mediaStorage, requestAllowed, storyStorage, subscriberStorage } from '../../../cloudflare/storage.mjs';
 
 export async function onRequest(context) {
@@ -29,7 +31,11 @@ export async function onRequest(context) {
       token: env.EDITORIAL_GITHUB_TOKEN,
     };
     const media = () => mediaStorage(env.NEWSROOM_DB);
-    const handler = editorialHandler({
+    const handler = path.startsWith('/api/editorial/automation/') ? automationHandler({
+      identity, operations: automationStorage(env.NEWSROOM_DB),
+      stories: storyStorage(env.NEWSROOM_DB), media: media(),
+      rateLimit: (category, limit) => requestAllowed(env.NEWSROOM_DB, request, category, limit),
+    }) : editorialHandler({
       identity, articleTemplate, mediaStorage: media,
       storage: () => storyStorage(env.NEWSROOM_DB),
       newsletterStorage: () => subscriberStorage(env.NEWSROOM_DB),

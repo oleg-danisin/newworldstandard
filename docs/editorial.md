@@ -51,4 +51,6 @@ Authorized editors can open **Subscribers** to look up email addresses, record o
 
 ## Local verification
 
+The [newsroom MCP](../mcp/newsroom/README.md) can import Word documents into private drafts and submit saved versions for review using a scoped staff credential. Apply the updated SQL schema before deploying the automation endpoints. The additive tables track agent credentials and images awaiting draft creation.
+
 Use Node.js 22.12 or newer. Run `npm ci`, `npm test` and `npm run build` from the checkout. The tests use simulated accounts and a simulated GitHub response. Use Wrangler Pages Dev with a local D1 database for full local testing. Use a preview with separate bindings to check the deployment before switching production.

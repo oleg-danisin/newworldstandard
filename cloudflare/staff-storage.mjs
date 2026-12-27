@@ -88,6 +88,8 @@ export function staffStorage(db) {
           .bind(input.role, Number(input.subscribers), input.suspended ? at : null, eventId, input.id, actor, input.revision, actor),
         db.prepare(`DELETE FROM session WHERE userId = ? AND ? AND ${changed}`).bind(input.id, Number(accessToggled), input.id, eventId),
         db.prepare(`DELETE FROM verification WHERE value = ? AND ? AND ${changed}`).bind(input.id, Number(accessToggled), input.id, eventId),
+        db.prepare(`DELETE FROM newsroom_agent_tokens WHERE user_id = ? AND ? AND ${changed}`)
+          .bind(input.id, Number(accessToggled), input.id, eventId),
         audit(eventId, actor, input.id, action, at),
       ]);
       if (!result.meta.changes) fail(409, 'Access changed. Reopen this account and try again.');

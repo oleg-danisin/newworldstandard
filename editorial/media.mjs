@@ -8,7 +8,7 @@ function chunkBytes(asset, index) {
   return Math.min(CHUNK_SIZE, asset.size - index * CHUNK_SIZE);
 }
 
-function validSignature(type, bytes) {
+export function validSignature(type, bytes) {
   const header = bytes.subarray(0, 12);
   const hex = header.toString('hex');
   const text = header.toString('ascii');
