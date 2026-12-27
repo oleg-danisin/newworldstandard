@@ -77,15 +77,19 @@ function controls() {
     button.disabled = busy;
   }
   $('#choose-tags').hidden = !editing;
-  $('#manage-tags').hidden = !user?.editor;
+  const publishingAvailable = user?.publishEnabled !== false;
+  $('#manage-tags').hidden = !user?.editor || !publishingAvailable;
   $('#open-subscribers').hidden = !user?.manageSubscribers;
   $('#save').hidden = !editing;
   $('#preview').hidden = !story;
   $('#reload').hidden = !story;
   $('[data-action="submit"]').hidden = !story || !editing;
   $('[data-action="approve"]').hidden = !user?.editor || state !== 'in_review';
-  $('[data-action="publish"]').hidden = !user?.editor || !['approved', 'publishing'].includes(state);
-  $('[data-action="publish"]').textContent = state === 'publishing' ? 'Retry publication' : 'Publish';
+  const canPublishStory = user?.editor && ['approved', 'publishing'].includes(state);
+  const publishButton = $('[data-action="publish"]');
+  publishButton.hidden = !canPublishStory || !publishingAvailable;
+  publishButton.textContent = state === 'publishing' ? 'Retry publication' : 'Publish';
+  $('#publish-offline').hidden = !canPublishStory || publishingAvailable;
   $('#show-return').hidden = !user?.editor || !['in_review', 'approved'].includes(state);
 }
 

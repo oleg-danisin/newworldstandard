@@ -32,6 +32,7 @@ export async function onRequest(context) {
       identity, articleTemplate, mediaStorage: media,
       storage: () => storyStorage(env.NEWSROOM_DB),
       newsletterStorage: () => subscriberStorage(env.NEWSROOM_DB),
+      publishEnabled: Boolean(github.repo && github.branch && github.token),
       tagRepository: githubTagRepository(github),
       publish: githubPublisher({ ...github, mediaStorage: media }),
     });

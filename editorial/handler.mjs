@@ -68,7 +68,7 @@ function mayRead(story, user) {
   return story && (user.editor || story.owner === user.id);
 }
 
-export function editorialHandler({ identity, storage, mediaStorage, newsletterStorage, publish, loginAliases = new Map(), articleTemplate, tagRepository = {
+export function editorialHandler({ identity, storage, mediaStorage, newsletterStorage, publish, publishEnabled = true, loginAliases = new Map(), articleTemplate, tagRepository = {
   read: async () => ({ tags: seedTags, version: null }),
   save: async () => fail(503, 'Connect the publishing repository to manage tags.'),
 }, now = () => new Date().toISOString() }) {
@@ -133,7 +133,7 @@ export function editorialHandler({ identity, storage, mediaStorage, newsletterSt
       if (!editor && !(Array.isArray(roles) && roles.includes('editorial-writer'))) {
         fail(403, 'This account has no editorial role.');
       }
-      const user = { id: account.id, email: account.email, editor, manageSubscribers: editor && roles.includes('newsletter-manager') };
+      const user = { id: account.id, email: account.email, editor, publishEnabled, manageSubscribers: editor && roles.includes('newsletter-manager') };
       if (route === '/session' && request.method === 'GET') return json({ user, categories: CATEGORIES });
 
       const parts = route.split('/');
@@ -231,6 +231,7 @@ export function editorialHandler({ identity, storage, mediaStorage, newsletterSt
           break;
         case 'publish': {
           if (!['approved', 'publishing'].includes(story.status)) fail(409, 'Approve the story before publishing it.');
+          if (!publishEnabled) fail(503, 'Connect the GitHub publishing repository before publishing.');
           const slugBase = slugify(story.title).slice(0, 64).replace(/-$/, '') || 'story';
           const snapshot = story.status === 'approved' ? await save({
             status: 'publishing', slug: `${slugBase}-${story.id.slice(0, 8)}`, publishStartedAt: now(), publishedBy: user.id,
