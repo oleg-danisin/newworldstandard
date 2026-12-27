@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/home.css">
+  <link rel="stylesheet" href="/css/newsletter.css">
 </head>
 <body>
 
@@ -217,6 +218,8 @@
     </p>
   </div>
 
+  <!-- LATEST ARTICLES -->
+
   <!-- MISSION BAND -->
   <section class="mission-band" aria-labelledby="mission-heading">
     <div class="mission-left">
@@ -241,6 +244,24 @@
     </div>
   </section>
 
+  <section class="newsletter-join" id="newsletter" aria-labelledby="newsletter-heading">
+    <div>
+      <h2 id="newsletter-heading">Get the newsletter</h2>
+      <p>New stories and editorial updates from New World Standard, by email.</p>
+    </div>
+    <form class="newsletter-form" method="post" action="/api/newsletter/signup">
+      <label for="newsletter-email">Email address</label>
+      <div class="newsletter-fields">
+        <input id="newsletter-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" maxlength="254" required>
+        <button type="submit">Subscribe</button>
+      </div>
+      <label class="newsletter-consent"><input name="consent" type="checkbox" value="yes" required><span>I agree to receive the New World Standard newsletter.</span></label>
+      <div class="newsletter-trap" aria-hidden="true" inert><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <p class="newsletter-message" role="status" aria-live="polite" hidden></p>
+      <p class="newsletter-help">To unsubscribe, <a href="mailto:editorial@newworldstandard.com?subject=Newsletter%20unsubscribe">email the newsroom</a>.</p>
+    </form>
+  </section>
+
 </main>
 
 <!-- ═══ FOOTER ═══ -->
@@ -256,6 +277,8 @@
     </p>
   </div>
   <nav class="footer-links" aria-label="Footer navigation">
+    <a href="/tags/">Topics</a>
+    <a href="/#newsletter">Newsletter</a>
     <a href="/about.html">About</a>
     <a href="/article.html">Latest Article</a>
     <a href="mailto:editorial@newworldstandard.com">Contact</a>
@@ -272,6 +295,7 @@
 
 <!-- Slider — self-contained, auto-detects all .slide elements -->
 <script src="/js/slider.js"></script>
+<script type="module" src="/js/newsletter.js"></script>
 <script>
   // Swap lead article cover image to match the new PNG.
   document.addEventListener('DOMContentLoaded', function () {
@@ -291,6 +315,11 @@
     img.src = '/images/articles/nws-robots-cover.webp';
   });
 </script>
-<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+<script>
+  const editorialToken = new URLSearchParams(location.hash.slice(1));
+  if (editorialToken.has('invite_token') || editorialToken.has('recovery_token')) {
+    location.replace('/admin/' + location.hash);
+  }
+</script>
 </body>
 </html>

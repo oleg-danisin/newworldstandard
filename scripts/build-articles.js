@@ -1,291 +1,162 @@
-#!/usr/bin/env node
-/* ============================================================
-   NWS BUILD SCRIPT
-   scripts/build-articles.js
+const fs = require('node:fs');
+const path = require('node:path');
+const matter = require('gray-matter');
+const { buildSync } = require('esbuild');
+const { SITE, SLUG, escapeHtml, validCover } = require('../editorial/article.cjs');
+const { formatDate, renderArticle } = require('../editorial/render.cjs');
+const { seedTags, validateCatalog, resolveTopics } = require('../editorial/tags.cjs');
+const { collectLegacyArticles, writeTopicPages } = require('./build-topics.js');
 
-   Runs on every Netlify deploy.
-   Reads Markdown files created by Decap CMS from /articles/
-   Generates fully styled HTML using /templates/article-template.html
-   Outputs each article to /articles/[slug]/index.html
+const output = 'dist';
+const staging = fs.mkdtempSync('.site-build-');
+const entries = fs.readdirSync('articles', { withFileTypes: true });
+const published = [];
 
-   HOW IT WORKS:
-   1. Finds all .md files in /articles/ folder
-   2. Parses frontmatter (title, author, date, etc)
-   3. Converts Markdown body to HTML
-   4. Injects everything into the article template
-   5. Writes the final HTML file
-   6. Updates sitemap.xml automatically
-
-   DEPENDENCIES: npm install (marked, gray-matter)
-   ============================================================ */
-
-const fs   = require('fs');
-const path = require('path');
-
-// ── Install check ─────────────────────────────────────────
-let marked, matter;
 try {
-  marked = require('marked').marked;
-  matter = require('gray-matter');
-} catch (e) {
-  console.error('Missing dependencies. Run: npm install');
-  process.exit(1);
-}
-
-// ── Paths ─────────────────────────────────────────────────
-const ROOT         = path.join(__dirname, '..');
-const ARTICLES_DIR = path.join(ROOT, 'articles');
-const TEMPLATE     = path.join(ROOT, 'templates', 'article-template.html');
-const SITEMAP      = path.join(ROOT, 'sitemap.xml');
-
-// ── Configure marked for clean HTML output ────────────────
-marked.setOptions({
-  breaks: true,
-  gfm: true,
-});
-
-// ── Author registry ───────────────────────────────────────
-// Add new authors here as they join NWS
-const AUTHORS = {
-  'Dominic Prescott Welty': {
-    slug: 'dominic-prescott-welty',
-    title: 'Contributor',
-    bio: 'Dominic Prescott Welty writes on the intersection of emerging technology, governance, and global security.',
-    avatar: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="3" fill="#6E6860"/><path d="M2 14c0-3.314 2.686-6 6-6s6 2.686 6 6" stroke="#6E6860" stroke-width="1.4"/></svg>'
-  },
-  'Jacob Aldaco': {
-    slug: 'jacob-aldaco',
-    title: 'Contributor',
-    bio: 'Jacob Aldaco is a contributor to New World Standard, writing on technology, governance, and global security. He spent 15 years in Shanghai before relocating to Europe.',
-    avatar: '<img src="/images/authors/jacob-aldaco.jpg" alt="Jacob Aldaco" width="46" height="46">'
+  for (const file of ['article.html', 'index.html', 'about.html', '404.html', 'robots.txt', '_redirects', '_headers']) {
+    if (fs.existsSync(file)) fs.copyFileSync(file, path.join(staging, file));
   }
-};
-
-// ── Helpers ───────────────────────────────────────────────
-
-function slugify(str) {
-  return str
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .trim();
-}
-
-function formatDate(dateStr) {
-  const d = new Date(dateStr);
-  const months = ['January','February','March','April','May','June',
-                  'July','August','September','October','November','December'];
-  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-}
-
-function estimateReadTime(text) {
-  const words = text.split(/\s+/).length;
-  return Math.max(1, Math.round(words / 200));
-}
-
-function buildTags(tags) {
-  if (!tags || !tags.length) return '';
-  return tags.map(tag =>
-    `<span class="article-tag">${tag}</span>`
-  ).join('\n          ');
-}
-
-function categoryToSlug(cat) {
-  return slugify(cat);
-}
-
-// ── Wrap first paragraph with drop cap class ─────────────
-function addDropCap(html) {
-  return html.replace('<p>', '<p class="drop-cap">', 1);
-}
-
-// ── Main build function ───────────────────────────────────
-
-function buildArticles() {
-  console.log('🔨 NWS Build — generating articles...\n');
-
-  if (!fs.existsSync(TEMPLATE)) {
-    console.error('❌ Template not found:', TEMPLATE);
-    process.exit(1);
-  }
-
-  const template = fs.readFileSync(TEMPLATE, 'utf8');
-  const builtArticles = [];
-
-  // Find all .md files in /articles/ (not in subdirectories)
-  let mdFiles = [];
-  try {
-    mdFiles = fs.readdirSync(ARTICLES_DIR)
-      .filter(f => f.endsWith('.md'));
-  } catch (e) {
-    console.log('No articles directory found — skipping.');
-    return;
-  }
-
-  if (mdFiles.length === 0) {
-    console.log('No .md files found in /articles/ — nothing to build.');
-    return;
-  }
-
-  mdFiles.forEach(file => {
-    const filePath = path.join(ARTICLES_DIR, file);
-    const raw      = fs.readFileSync(filePath, 'utf8');
-
-    let parsed;
-    try {
-      parsed = matter(raw);
-    } catch (e) {
-      console.warn(`⚠️  Could not parse ${file}:`, e.message);
-      return;
-    }
-
-    const fm = parsed.data;
-
-    // ── Required fields ──────────────────────────────────
-    if (!fm.title) {
-      console.warn(`⚠️  Skipping ${file} — missing title`);
-      return;
-    }
-
-    // ── Derive values ─────────────────────────────────────
-    const slug         = fm.slug || slugify(fm.title);
-    const author       = fm.author || 'New World Standard';
-    const authorData   = AUTHORS[author] || {
-      slug: slugify(author),
-      title: 'Contributor',
-      bio: '',
-      avatar: '<svg width="20" height="20" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="6" r="3" fill="#6E6860"/><path d="M2 14c0-3.314 2.686-6 6-6s6 2.686 6 6" stroke="#6E6860" stroke-width="1.4"/></svg>'
-    };
-    const date         = fm.date ? new Date(fm.date) : new Date();
-    const dateISO      = date.toISOString();
-    const dateFormatted = formatDate(date);
-    const category     = fm.category || 'Ideas';
-    const deck         = fm.deck || '';
-    const coverImage   = fm.cover
-      ? (fm.cover.startsWith('http') ? fm.cover : `https://www.newworldstandard.com${fm.cover}`)
-      : '';
-    const tags         = fm.tags || [];
-    const readTime     = estimateReadTime(parsed.content);
-
-    // ── Convert Markdown body to HTML ─────────────────────
-    let bodyHtml = marked(parsed.content || '');
-    bodyHtml = addDropCap(bodyHtml);
-
-    // ── Fill template ─────────────────────────────────────
-    let html = template
-      .replace(/\{\{title\}\}/g,          escapeHtml(fm.title))
-      .replace(/\{\{deck\}\}/g,           escapeHtml(deck))
-      .replace(/\{\{author\}\}/g,         escapeHtml(author))
-      .replace(/\{\{authorSlug\}\}/g,     authorData.slug)
-      .replace(/\{\{authorTitle\}\}/g,    authorData.title)
-      .replace(/\{\{authorBio\}\}/g,      escapeHtml(authorData.bio))
-      .replace(/\{\{authorAvatar\}\}/g,   authorData.avatar)
-      .replace(/\{\{slug\}\}/g,           slug)
-      .replace(/\{\{dateISO\}\}/g,        dateISO)
-      .replace(/\{\{dateFormatted\}\}/g,  dateFormatted)
-      .replace(/\{\{category\}\}/g,       escapeHtml(category))
-      .replace(/\{\{categorySlug\}\}/g,   categoryToSlug(category))
-      .replace(/\{\{coverImage\}\}/g,     coverImage)
-      .replace(/\{\{readTime\}\}/g,       String(readTime))
-      .replace(/\{\{tags\}\}/g,           buildTags(tags))
-      .replace(/\{\{body\}\}/g,           bodyHtml);
-
-    // Handle optional cover image block
-    html = html
-      .replace(/\{\{#if coverImage\}\}[\s\S]*?\{\{\/if\}\}/g, (match) => {
-        if (!coverImage) return '';
-        return match
-          .replace('{{#if coverImage}}', '')
-          .replace('{{/if}}', '');
-      });
-
-    // ── Write output ──────────────────────────────────────
-    const outDir  = path.join(ARTICLES_DIR, slug);
-    const outFile = path.join(outDir, 'index.html');
-
-    fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(outFile, html, 'utf8');
-
-    console.log(`✅ Built: /articles/${slug}/`);
-
-    builtArticles.push({
-      slug,
-      title: fm.title,
-      date: dateISO,
-      lastmod: dateISO,
+  for (const directory of ['css', 'images', 'js', 'articles']) {
+    fs.cpSync(directory, path.join(staging, directory), {
+      recursive: true,
+      filter: file => !path.basename(file).startsWith('.') && !file.endsWith('.md')
+        && !(directory === 'articles' && /^articles\/[^/]+\/media$/.test(file)),
     });
+  }
+  if (fs.existsSync('cloudflare/routes.json')) {
+    fs.copyFileSync('cloudflare/routes.json', path.join(staging, '_routes.json'));
+    fs.copyFileSync('cloudflare/headers', path.join(staging, '_headers'));
+  }
+  buildNewsroom();
+
+  const usedPaths = new Set(entries.filter(entry => entry.isDirectory() && fs.existsSync(`articles/${entry.name}/index.html`))
+    .map(entry => entry.name));
+  const catalog = [...validateCatalog(seedTags)];
+  const legacy = collectLegacyArticles(staging, usedPaths, catalog);
+  for (const entry of entries) {
+    let slug;
+    let source;
+    if (entry.isDirectory()) {
+      slug = entry.name;
+      source = `articles/${slug}/index.md`;
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      slug = path.basename(entry.name, '.md');
+      source = `articles/${entry.name}`;
+    }
+    if (!source || !fs.existsSync(source)) continue;
+
+    const markdown = fs.readFileSync(source, 'utf8');
+    if (!/^---\r?\n/.test(markdown)) throw new Error(`Expected YAML frontmatter in ${source}`);
+    const { data, content } = matter(markdown);
+    if (data.draft === true) continue;
+    if (!SLUG.test(slug) || usedPaths.has(slug)) throw new Error(`Invalid or duplicate article path in ${source}`);
+    usedPaths.add(slug);
+    const date = new Date(data.date);
+    if (!data.title || !content.trim() || Number.isNaN(date.valueOf())) {
+      throw new Error(`Article requires a headline, body and valid date in ${source}`);
+    }
+    const details = {
+      slug, title: data.title, date: date.toISOString(), body: content, bodyFormat: data.bodyFormat, deck: data.deck ?? '',
+      author: data.author ?? 'New World Standard', category: data.category ?? 'Ideas',
+      cover: safeCover(data.cover), tags: Array.isArray(data.tags) ? data.tags : [],
+      discovery: data.discovery,
+    };
+    details.topics = resolveTopics(catalog, { tags: details.tags, tagIds: data.tagIds });
+    const directory = path.join(staging, 'articles', slug);
+    fs.mkdirSync(directory, { recursive: true });
+    const media = path.join('articles', slug, 'media');
+    if (fs.existsSync(media)) {
+      fs.cpSync(media, path.join(directory, 'media'), {
+        recursive: true,
+        filter: file => file === media || /^[0-9a-f-]{36}\.(?:jpg|png|gif|webp|mp4|webm)$/.test(path.basename(file)),
+      });
+    }
+    fs.writeFileSync(path.join(directory, 'index.html'), renderArticle(details));
+    published.push(details);
+  }
+
+  published.sort((first, second) => second.date.localeCompare(first.date) || first.slug.localeCompare(second.slug));
+  writeHomepage(published);
+  const topicPaths = writeTopicPages(staging, [...legacy, ...published]);
+  writeSitemap(published, topicPaths);
+  fs.rmSync(output, { recursive: true, force: true });
+  fs.renameSync(staging, output);
+  console.log(`Built ${published.length} editorial article(s) into ${output}/`);
+} finally {
+  fs.rmSync(staging, { recursive: true, force: true });
+}
+
+function safeCover(value) {
+  if (!value) return '';
+  const cover = URL.parse(value, SITE);
+  return cover && ['http:', 'https:'].includes(cover.protocol) ? cover.href : '';
+}
+
+function buildNewsroom() {
+  const admin = path.join(staging, 'admin');
+  fs.mkdirSync(admin);
+  for (const file of ['index.html', 'editorial.css']) {
+    fs.copyFileSync(path.join('admin', file), path.join(admin, file));
+  }
+  buildSync({
+    entryPoints: ['admin/editorial.js', 'admin/word-worker.js'],
+    outdir: admin,
+    bundle: true,
+    format: 'esm',
+    minify: true,
+    legalComments: 'eof',
   });
-
-  // ── Update sitemap ────────────────────────────────────
-  if (builtArticles.length > 0) {
-    updateSitemap(builtArticles);
-  }
-
-  console.log(`\n✨ Done — ${builtArticles.length} article(s) built.`);
+  const images = fs.readdirSync('images/articles', { withFileTypes: true, recursive: true })
+    .filter(file => file.isFile())
+    .map(file => ({
+      path: `/${path.join(file.parentPath, file.name).split(path.sep).join('/')}`,
+      name: path.parse(file.name).name.replace(/[-_]+/g, ' '),
+    }))
+    .filter(file => validCover(file.path))
+    .sort((first, second) => first.name.localeCompare(second.name));
+  fs.writeFileSync(path.join(admin, 'media.json'), JSON.stringify(images));
 }
 
-// ── Sitemap updater ───────────────────────────────────────
-
-function updateSitemap(articles) {
-  let existing = '';
-  try {
-    existing = fs.readFileSync(SITEMAP, 'utf8');
-  } catch (e) {
-    // No sitemap yet — create from scratch
+function writeHomepage(stories) {
+  let home = fs.readFileSync('index.html', 'utf8');
+  if (process.env.NEWSLETTER_SIGNUP_URL) {
+    const endpoint = URL.parse(process.env.NEWSLETTER_SIGNUP_URL);
+    if (!endpoint || endpoint.protocol !== 'https:' || endpoint.pathname !== '/api/newsletter/signup'
+        || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+      throw new Error('NEWSLETTER_SIGNUP_URL must be an HTTPS URL ending in /api/newsletter/signup.');
+    }
+    home = home.replace('action="/api/newsletter/signup"', () => `action="${escapeHtml(endpoint.href)}"`);
   }
-
-  // Build article URL entries
-  const articleEntries = articles.map(a => `
-  <url>
-    <loc>https://newworldstandard.com/articles/${a.slug}</loc>
-    <lastmod>${a.lastmod.split('T')[0]}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>`).join('');
-
-  // If sitemap exists, inject before closing tag
-  if (existing) {
-    // Remove existing auto-generated article entries and re-add
-    const cleaned = existing
-      .replace(/<!-- AUTO-GENERATED START -->[\s\S]*?<!-- AUTO-GENERATED END -->/g, '')
-      .replace('</urlset>', '');
-
-    const updated = cleaned.trimEnd() + `
-<!-- AUTO-GENERATED START -->
-${articleEntries}
-<!-- AUTO-GENERATED END -->
-</urlset>`;
-
-    fs.writeFileSync(SITEMAP, updated, 'utf8');
-  } else {
-    // Create fresh sitemap
-    const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://newworldstandard.com/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-<!-- AUTO-GENERATED START -->
-${articleEntries}
-<!-- AUTO-GENERATED END -->
-</urlset>`;
-    fs.writeFileSync(SITEMAP, sitemap, 'utf8');
+  if (!stories.length) {
+    fs.writeFileSync(path.join(staging, 'index.html'), home);
+    return;
   }
-
-  console.log('📋 Sitemap updated.');
+  const cards = stories.map(story => `
+      <li><article>
+        <p class="latest-section">${escapeHtml(story.category)}</p>
+        <h3><a href="/articles/${story.slug}/">${escapeHtml(story.title)}</a></h3>
+        <p>${escapeHtml(story.deck)}</p>
+        <p>${escapeHtml(story.author)} · <time datetime="${story.date}">${formatDate(story.date)}</time></p>
+      </article></li>`).join('');
+  const latest = `
+  <section class="latest-stories" aria-labelledby="latest-heading">
+    <h2 id="latest-heading">Latest articles</h2>
+    <ul>${cards}
+    </ul>
+  </section>`;
+  fs.writeFileSync(path.join(staging, 'index.html'), home
+    .replace('<!-- LATEST ARTICLES -->', () => latest)
+    .replace('</head>', '  <link rel="stylesheet" href="/css/latest.css">\n</head>')
+    .replace('<a href="/article.html">Latest Article</a>', '<a href="/#latest-heading">Latest articles</a>'));
 }
 
-// ── Escape HTML for attribute injection ──────────────────
-
-function escapeHtml(str) {
-  if (!str) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+function writeSitemap(stories, topicPaths) {
+  const sitemap = fs.readFileSync('sitemap.xml', 'utf8').trimEnd();
+  const urls = stories.map(({ slug, date }) => `  <url>
+    <loc>${SITE}/articles/${slug}/</loc>
+    <lastmod>${date.slice(0, 10)}</lastmod>
+  </url>`).join('\n');
+  const topics = topicPaths.map(pathname => `  <url><loc>${SITE}${pathname}</loc></url>`).join('\n');
+  const additions = [urls, topics].filter(Boolean).join('\n');
+  fs.writeFileSync(path.join(staging, 'sitemap.xml'), sitemap.replace('</urlset>', `${additions ? `${additions}\n` : ''}</urlset>`) + '\n');
 }
-
-// ── Run ───────────────────────────────────────────────────
-buildArticles();

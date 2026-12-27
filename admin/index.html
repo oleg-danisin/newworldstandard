@@ -1,11 +1,327 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>New World Standard — CMS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#191d1a">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Newsroom · New World Standard</title>
+  <link rel="stylesheet" href="/admin/editorial.css">
+  <script type="module" src="/admin/editorial.js"></script>
 </head>
 <body>
-  <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
+  <header class="masthead">
+    <div class="identity">
+      <button id="toggle-queue" type="button" class="quiet icon-only mobile-control" aria-expanded="false" aria-controls="story-queue" aria-label="Show stories" hidden><i data-lucide="panel-left"></i></button>
+      <a href="/" class="brand"><span class="monogram" aria-hidden="true">N</span><span>New World Standard</span></a>
+    </div>
+    <span class="app-name">Newsroom</span>
+    <div class="masthead-tools">
+      <button id="open-subscribers" type="button" class="quiet" aria-haspopup="dialog" hidden><i data-lucide="users-round"></i>Subscribers</button>
+      <button id="sign-out" type="button" class="quiet sign-out" aria-label="Sign out" hidden><i data-lucide="log-out"></i><span>Sign out</span></button>
+    </div>
+  </header>
+
+  <main class="app">
+    <p id="message" role="status" aria-live="polite" class="notice" hidden></p>
+    <section class="access" aria-label="Staff access">
+      <p id="loading" role="status">Opening the newsroom…</p>
+      <form id="sign-in" class="auth-form" hidden>
+        <h1>Sign in to the newsroom</h1>
+        <label>Email or username<input name="login" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <div class="actions"><button type="submit" class="primary">Sign in</button><button id="recover" type="button" class="quiet">Reset password</button></div>
+      </form>
+      <form id="choose-password" class="auth-form" hidden>
+        <h1>Set your password</h1>
+        <label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+        <button type="submit" class="primary">Save password</button>
+      </form>
+    </section>
+
+    <div id="desk" class="desk" hidden>
+      <aside id="story-queue" class="queue" aria-labelledby="stories-heading">
+        <div class="queue-title"><h2 id="stories-heading">Stories</h2><button id="new-story" type="button" class="quiet icon-only" aria-label="New story" title="New story"><i data-lucide="square-pen"></i></button></div>
+        <label class="search"><i data-lucide="search"></i><input id="story-search" type="search" placeholder="Find a story" aria-label="Find a story"></label>
+        <ul id="stories" class="stories"></ul>
+        <p id="empty-stories" class="empty-stories" hidden></p>
+        <button id="more" type="button" class="quiet" hidden>Load more stories</button>
+      </aside>
+
+      <section class="workspace" aria-labelledby="story-heading">
+        <header class="workspace-bar">
+          <div class="document-state">
+            <i data-lucide="file-text"></i><h2 id="story-heading" tabindex="-1">New story</h2>
+            <span id="story-status" class="status" hidden></span>
+          </div>
+          <div class="actions top-actions">
+            <a href="#story-details" class="button quiet mobile-control details-jump"><i data-lucide="settings-2"></i><span>Details</span></a>
+            <a id="preview" class="button secondary" target="_blank" rel="noopener" hidden><i data-lucide="eye"></i><span>Preview</span></a>
+            <button id="save" form="story-form" type="submit" class="primary">Save draft</button>
+          </div>
+        </header>
+
+        <form id="story-form">
+          <div class="writing-area">
+            <div id="format-toolbar" class="format-toolbar" role="group" aria-label="Text formatting">
+              <div class="tool-group">
+                <button type="button" data-command="undo" aria-label="Undo" title="Undo"><i data-lucide="undo-2"></i></button>
+                <button type="button" data-command="redo" aria-label="Redo" title="Redo"><i data-lucide="redo-2"></i></button>
+              </div>
+              <div class="tool-group block-format">
+                <select id="text-style" aria-label="Text style">
+                  <option value="paragraph">Body text</option><option value="heading-2">Heading</option><option value="heading-3">Subheading</option><option value="heading-4">Heading 4</option><option value="heading-5">Heading 5</option><option value="heading-6">Heading 6</option>
+                </select>
+              </div>
+              <div class="tool-group">
+                <button type="button" data-command="bold" aria-label="Bold" title="Bold"><i data-lucide="bold"></i></button>
+                <button type="button" data-command="italic" aria-label="Italic" title="Italic"><i data-lucide="italic"></i></button>
+                <button type="button" data-command="underline" aria-label="Underline" title="Underline"><i data-lucide="underline"></i></button>
+                <button type="button" data-command="strike" aria-label="Strikethrough" title="Strikethrough"><i data-lucide="strikethrough"></i></button>
+              </div>
+              <div class="tool-group">
+                <button type="button" data-command="bulletList" aria-label="Bulleted list" title="Bulleted list"><i data-lucide="list"></i></button>
+                <button type="button" data-command="orderedList" aria-label="Numbered list" title="Numbered list"><i data-lucide="list-ordered"></i></button>
+                <button type="button" data-command="blockquote" aria-label="Quote" title="Quote"><i data-lucide="quote"></i></button>
+              </div>
+              <div class="tool-group">
+                <button type="button" data-command="link" aria-label="Link" title="Link"><i data-lucide="link"></i></button>
+                <button type="button" data-command="image" aria-label="Insert image" title="Insert image"><i data-lucide="image-plus"></i></button>
+                <button type="button" data-command="video" aria-label="Insert video" title="Insert video"><i data-lucide="film"></i></button>
+                <button type="button" data-command="table" aria-label="Insert table" title="Insert table"><i data-lucide="table-2"></i></button>
+                <button type="button" data-command="clear" aria-label="Clear formatting" title="Clear formatting"><i data-lucide="remove-formatting"></i></button>
+              </div>
+              <div class="tool-group"><button type="button" class="import-tool" data-command="word"><i data-lucide="file-up"></i>Import Word</button></div>
+            </div>
+            <div id="table-controls" class="table-controls" role="group" aria-label="Table layout" hidden>
+              <button type="button" class="quiet" data-command="addRowAfter">Add row</button><button type="button" class="quiet" data-command="addColumnAfter">Add column</button><button type="button" class="quiet" data-command="deleteRow">Delete row</button><button type="button" class="quiet" data-command="deleteColumn">Delete column</button><button type="button" class="quiet" data-command="deleteTable">Remove table</button>
+            </div>
+            <article class="paper" aria-label="Article draft">
+              <label class="headline"><span class="sr-only">Headline</span><textarea name="title" rows="1" placeholder="Untitled story" maxlength="180" required></textarea></label>
+              <label class="deck"><span class="sr-only">Deck</span><textarea name="deck" rows="1" placeholder="Add a short summary…" maxlength="600"></textarea></label>
+              <div id="editor-content"></div>
+            </article>
+            <footer class="document-footer"><span id="word-count">0 words</span><span id="save-status"></span></footer>
+          </div>
+
+          <aside id="story-details" class="inspector" aria-labelledby="details-heading">
+            <h2 id="details-heading">Story details</h2>
+            <fieldset id="story-fields">
+              <label>Byline<input name="author" placeholder="Add author name" maxlength="120"></label>
+              <label>Section<select name="category"></select></label>
+              <div class="story-topics" aria-labelledby="story-tags-label" role="group">
+                <p class="field-label" id="story-tags-label">Tags</p>
+                <ul id="story-tags" class="tag-chips" hidden></ul>
+                <button id="choose-tags" type="button" class="quiet tag-picker-trigger" aria-haspopup="dialog"><i data-lucide="tag"></i>Choose tags</button>
+              </div>
+              <p class="field-label" id="cover-label">Cover image</p>
+              <input name="cover" type="hidden">
+              <button id="cover-picker" type="button" class="cover-picker" aria-labelledby="cover-label cover-picker-label">
+                <span id="cover-thumb" hidden></span><i data-lucide="image" id="cover-icon"></i><span id="cover-picker-label">Choose an image</span>
+              </button>
+              <button id="clear-cover" type="button" class="quiet cover-clear" hidden>Remove cover</button>
+            </fieldset>
+            <button id="manage-tags" type="button" class="secondary discovery-button" aria-haspopup="dialog" hidden><i data-lucide="tags"></i>Manage tags</button>
+            <button id="open-discovery" type="button" class="secondary discovery-button" aria-haspopup="dialog"><i data-lucide="search"></i>Search &amp; discovery</button>
+
+            <section class="workflow" aria-labelledby="workflow-heading">
+              <h2 id="workflow-heading">Publication</h2>
+              <ol id="workflow-steps" class="workflow-steps">
+                <li data-stage="draft">Draft</li><li data-stage="in_review">In review</li><li data-stage="approved">Approved</li><li data-stage="published">Published</li>
+              </ol>
+              <div id="review-note" class="review-note" hidden><strong>Review note</strong><p></p></div>
+              <p id="published" class="published-note" hidden>Sent to the site build. <a id="public-link">Open article</a> after the deploy finishes.</p>
+              <div class="actions workflow-actions" id="story-actions">
+                <button type="button" data-action="submit" class="primary" hidden>Submit for review<i data-lucide="arrow-right"></i></button>
+                <button type="button" data-action="approve" class="primary" hidden>Approve story</button>
+                <button type="button" data-action="publish" class="primary" hidden>Publish</button>
+                <button type="button" id="show-return" class="secondary" hidden>Request changes</button>
+                <button type="button" id="reload" class="quiet" hidden>Reload story</button>
+              </div>
+            </section>
+          </aside>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="subscriber-dialog" aria-labelledby="subscriber-heading">
+    <header class="subscriber-header">
+      <h2 id="subscriber-heading">Newsletter subscribers</h2>
+      <a class="button secondary" href="/api/editorial/subscribers/export">Export subscribed CSV</a>
+    </header>
+    <form id="subscriber-search" class="subscriber-search">
+      <label>Find by email<input name="email" type="email" autocomplete="off" required></label>
+      <button type="submit" class="secondary">Search</button>
+      <button type="button" class="quiet" id="subscriber-show-all" hidden>Show all</button>
+    </form>
+    <p id="subscriber-message" class="muted" role="status" aria-live="polite"></p>
+    <div class="subscriber-table" id="subscriber-table" hidden>
+      <table>
+        <caption class="sr-only">Newsletter subscriber email addresses, consent dates, and status</caption>
+        <thead><tr><th scope="col">Email</th><th scope="col">Signed up</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody id="subscriber-rows"></tbody>
+      </table>
+    </div>
+    <footer class="actions dialog-actions">
+      <button type="button" class="secondary" id="subscriber-more" hidden>Load more</button>
+      <button type="button" class="quiet" id="close-subscribers">Done</button>
+    </footer>
+  </dialog>
+
+  <dialog id="tag-picker" class="tag-dialog" aria-labelledby="tag-picker-heading">
+    <form id="tag-picker-form">
+      <h2 id="tag-picker-heading">Choose article tags</h2>
+      <label>Find a tag<input id="tag-picker-search" type="search" autocomplete="off"></label>
+      <p id="tag-picker-status" class="tag-feedback muted" role="status"></p>
+      <div id="tag-picker-options" class="tag-picker-options" aria-label="Available tags" role="group"></div>
+      <div class="actions dialog-actions">
+        <span id="tag-picker-count" class="tag-count" aria-live="polite"></span>
+        <button type="button" class="quiet" id="cancel-tag-picker">Cancel</button>
+        <button type="submit" class="primary">Apply tags</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="tag-manager" class="tag-dialog" aria-labelledby="tag-manager-heading">
+    <header class="tag-manager-header">
+      <h2 id="tag-manager-heading">Manage tags</h2>
+      <div class="actions">
+        <button id="reload-tag-catalog" type="button" class="quiet">Refresh</button>
+        <button id="new-tag" type="button" class="secondary">New tag</button>
+      </div>
+    </header>
+    <p id="tag-manager-status" class="tag-feedback muted" role="status"></p>
+    <div class="tag-manager-workspace">
+      <div>
+        <label>Find a tag<input id="tag-manager-search" type="search" autocomplete="off"></label>
+        <ul id="tag-catalog-list" class="tag-catalog-list" aria-label="Tag catalog"></ul>
+      </div>
+      <form id="tag-editor-form" hidden>
+        <h3 id="tag-editor-heading">New tag</h3>
+        <label>Tag name<input name="tagName" maxlength="80" required></label>
+        <label>Topic page description<textarea name="tagDescription" rows="3" maxlength="400" placeholder="A short introduction for readers"></textarea></label>
+        <p id="tag-address" class="muted" hidden></p>
+        <label id="tag-archive-field" class="tag-checkbox" hidden><input name="tagArchived" type="checkbox">Archive tag</label>
+        <p id="tag-archive-help" class="muted" hidden>Archived tags stay on articles that already use them.</p>
+        <div class="actions dialog-actions">
+          <button id="cancel-tag-editor" type="button" class="quiet">Cancel edit</button>
+          <button type="submit" class="primary">Save tag</button>
+        </div>
+      </form>
+    </div>
+    <div class="actions dialog-actions"><button id="close-tag-manager" type="button" class="quiet">Done</button></div>
+  </dialog>
+
+  <dialog id="discovery-dialog" aria-labelledby="discovery-heading">
+    <form id="discovery-form">
+      <div class="discovery-content">
+        <h2 id="discovery-heading">Search &amp; discovery</h2>
+        <fieldset id="discovery-fields">
+          <div class="discovery-grid">
+            <div>
+              <div class="field-caption">
+                <label for="search-title">Search title</label>
+                <details class="field-tip" name="discovery-tips"><summary aria-label="Help with search title"><i data-lucide="circle-help"></i></summary><p>Use a clear, specific title that matches the story. Leave blank to use the headline.</p></details>
+              </div>
+              <input id="search-title" name="searchTitle" maxlength="140" placeholder="Use article headline">
+              <div class="field-caption">
+                <label for="search-description">Search description</label>
+                <details class="field-tip" name="discovery-tips"><summary aria-label="Help with search description"><i data-lucide="circle-help"></i></summary><p>Summarize what readers will learn in one or two sentences. Leave blank to use the deck.</p></details>
+              </div>
+              <textarea id="search-description" name="searchDescription" maxlength="320" rows="3" placeholder="Use article deck"></textarea>
+            </div>
+            <section class="search-preview" aria-labelledby="search-preview-heading">
+              <h3 id="search-preview-heading">Search preview</h3>
+              <p class="result-domain">newworldstandard.com</p>
+              <p id="result-title" class="result-title"></p>
+              <p id="result-description" class="result-description"></p>
+              <p class="result-note">Search engines may show different wording.</p>
+            </section>
+          </div>
+
+          <div class="discovery-grid discovery-attribution">
+            <div>
+              <div class="field-caption">
+                <label for="author-url">Author profile link</label>
+                <details class="field-tip" name="discovery-tips"><summary aria-label="Help with author profile link"><i data-lucide="circle-help"></i></summary><p>Link to a public author page that identifies the writer and explains their background. The published byline links to this page.</p></details>
+              </div>
+              <input id="author-url" name="authorUrl" type="url" maxlength="2048" placeholder="https://…">
+            </div>
+            <div>
+              <div class="field-caption">
+                <label for="cover-alt">Cover image alt text</label>
+                <details class="field-tip" name="discovery-tips"><summary aria-label="Help with cover image alt text"><i data-lucide="circle-help"></i></summary><p>Describe what matters in the image for someone who cannot see it. Leave blank if the image is purely decorative.</p></details>
+              </div>
+              <input id="cover-alt" name="coverAlt" maxlength="240" placeholder="Describe the image in context">
+            </div>
+          </div>
+
+          <div class="field-caption">
+            <label for="key-takeaways">Key takeaways</label>
+            <details class="field-tip" name="discovery-tips"><summary aria-label="Help with key takeaways"><i data-lucide="circle-help"></i></summary><p>Add up to four short points the reporting supports, one per line. They appear near the start of the story.</p></details>
+          </div>
+          <textarea id="key-takeaways" name="takeaways" rows="3" placeholder="One takeaway per line" maxlength="1123"></textarea>
+
+          <div class="field-caption">
+            <h3 id="sources-heading">Sources</h3>
+            <details class="field-tip" name="discovery-tips"><summary aria-label="Help with sources"><i data-lucide="circle-help"></i></summary><p>Link to public records, research, or other original evidence. Give each source a clear name. These links appear at the end of the story.</p></details>
+          </div>
+          <div id="discovery-sources" aria-labelledby="sources-heading" role="group"></div>
+          <button id="add-discovery-source" type="button" class="secondary">Add source</button>
+          <p id="discovery-error" class="muted" data-error="true" role="alert" hidden></p>
+        </fieldset>
+      </div>
+      <div class="actions discovery-actions"><button id="close-discovery" type="button" class="quiet">Cancel</button><button id="apply-discovery" type="submit" class="primary">Apply to draft</button></div>
+    </form>
+  </dialog>
+  <dialog id="return-dialog" aria-labelledby="return-heading">
+    <form id="return-form">
+      <h2 id="return-heading">Request changes</h2>
+      <label>Note for the writer<textarea name="note" rows="4" maxlength="2000" required></textarea></label>
+      <div class="actions dialog-actions"><button type="button" class="quiet" id="cancel-return">Cancel</button><button type="submit" class="primary">Return to draft</button></div>
+    </form>
+  </dialog>
+  <dialog id="link-dialog" aria-labelledby="link-heading">
+    <form id="link-form">
+      <h2 id="link-heading">Add a link</h2>
+      <label>Link text<input name="text" type="text" maxlength="350" required></label>
+      <label>Web address<input name="url" type="text" inputmode="url" autocomplete="url" placeholder="https://…" required></label>
+      <div class="actions dialog-actions"><button type="button" class="quiet" id="remove-link" hidden>Remove link</button><button type="button" class="quiet" data-close>Cancel</button><button type="submit" class="primary">Apply link</button></div>
+    </form>
+  </dialog>
+  <dialog id="publish-dialog" aria-labelledby="publish-heading">
+    <form id="publish-form">
+      <h2 id="publish-heading">Publish this story?</h2>
+      <p class="muted" id="publication-summary"></p>
+      <div class="actions dialog-actions"><button type="button" class="quiet" id="cancel-publish">Cancel</button><button type="submit" class="primary">Publish story</button></div>
+    </form>
+  </dialog>
+  <dialog id="image-dialog" aria-labelledby="image-heading">
+    <form id="image-form">
+      <h2 id="image-heading">Choose an image</h2>
+      <label>Upload from your device<input name="file" type="file" aria-describedby="media-formats"></label>
+      <p id="media-formats" class="muted"></p>
+      <div id="site-image-library">
+        <p id="image-library-state" class="muted" role="status"></p>
+        <div id="image-library" class="image-library" role="group" aria-label="Site image library"></div>
+      </div>
+      <label id="image-alt"><span>Image description</span><input name="alt" maxlength="240" placeholder="Describe the image for readers"></label>
+      <p id="media-status" class="muted" role="status" aria-live="polite" hidden></p>
+      <div class="actions dialog-actions"><button type="button" class="quiet" data-close>Cancel</button><button id="apply-image" type="submit" class="primary" disabled>Use image</button></div>
+    </form>
+  </dialog>
+  <dialog id="word-dialog" aria-labelledby="word-heading">
+    <form id="word-form">
+      <h2 id="word-heading">Import a Word document</h2>
+      <label>Word document<input name="file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="word-format" required></label>
+      <p id="word-format" class="muted">Choose a .docx file up to 12 MB.</p>
+      <label id="word-placement">Add to this draft<select name="placement"><option value="append">Append to the article</option><option value="replace">Replace the article body</option></select></label>
+      <p id="word-status" class="muted" role="status" aria-live="polite" hidden></p>
+      <div class="actions dialog-actions"><button type="button" class="quiet" data-close>Cancel</button><button type="submit" class="primary">Import document</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

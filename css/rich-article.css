@@ -1,0 +1,17 @@
+.article-body h3 {
+  color: var(--ink);
+  font: 700 clamp(1.25rem, 3vw, 1.65rem)/1.25 var(--serif);
+  margin: 1.6em 0 .45em;
+}
+.article-body img { display: block; max-width: 100%; height: auto; margin: 1.3em auto; }
+.article-body video { display: block; width: 100%; height: auto; max-height: 70vh; margin: 1.3em auto; background: var(--black); }
+.article-body table { display: block; width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1.4em 0; }
+.article-body :is(td, th) { border: 1px solid var(--rule-vis); padding: .5em .7em; min-width: 5em; }
+.article-body th { text-align: start; background: var(--surface2); }
+.article-body :is(td, th) p { margin: 0; }
+.article-author-name a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.article-discovery { overflow-wrap: anywhere; }
+.article-discovery ul { list-style: disc; padding-inline-start: 1.35em; color: var(--ink-mid); }
+.article-discovery li + li { margin-top: .55em; }
+.article-takeaways { margin-bottom: 2rem; padding: 1.15rem 1.35rem; background: var(--surface); border-radius: .5rem; }
+.article-takeaways h2 { margin: 0 0 .65em; padding: 0; border: 0; font-size: 1.3rem; }

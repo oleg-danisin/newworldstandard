@@ -3,70 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{title}} — New World Standard</title>
-  <meta name="description" content="{{deck}}">
-  <meta name="robots" content="index, follow">
+  <title>{{searchTitle}} — New World Standard</title>
+  <meta name="description" content="{{searchDescription}}">
+  <meta name="robots" content="{{robots}}">
   <meta name="author" content="{{author}}">
-  <link rel="canonical" href="https://www.newworldstandard.com/articles/{{slug}}">
+  {{canonicalLink}}
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="New World Standard">
-  <meta property="og:title" content="{{title}}">
-  <meta property="og:description" content="{{deck}}">
-  <meta property="og:url" content="https://www.newworldstandard.com/articles/{{slug}}">
-  <meta property="og:image" content="{{coverImage}}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:title" content="{{searchTitle}}">
+  <meta property="og:description" content="{{searchDescription}}">
+  <meta property="og:url" content="{{pageUrl}}">
+  {{#if coverImage}}<meta property="og:image" content="{{coverImage}}">{{/if}}
+  {{coverAltMeta}}
   <meta property="og:locale" content="en_US">
   <meta property="article:published_time" content="{{dateISO}}">
-  <meta property="article:author" content="https://www.newworldstandard.com/writers/{{authorSlug}}">
+  {{authorMeta}}
   <meta property="article:section" content="{{category}}">
 
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{title}}">
-  <meta name="twitter:description" content="{{deck}}">
-  <meta name="twitter:image" content="{{coverImage}}">
+  <meta name="twitter:card" content="{{twitterCard}}">
+  <meta name="twitter:title" content="{{searchTitle}}">
+  <meta name="twitter:description" content="{{searchDescription}}">
+  {{#if coverImage}}<meta name="twitter:image" content="{{coverImage}}">{{/if}}
 
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    "headline": "{{title}}",
-    "description": "{{deck}}",
-    "image": "{{coverImage}}",
-    "author": {
-      "@type": "Person",
-      "name": "{{author}}",
-      "url": "https://www.newworldstandard.com/writers/{{authorSlug}}"
-    },
-    "publisher": {
-      "@type": "NewsMediaOrganization",
-      "name": "New World Standard",
-      "url": "https://www.newworldstandard.com"
-    },
-    "datePublished": "{{dateISO}}",
-    "dateModified": "{{dateISO}}",
-    "mainEntityOfPage": {
-      "@type": "WebPage",
-      "@id": "https://www.newworldstandard.com/articles/{{slug}}"
-    },
-    "articleSection": "{{category}}",
-    "inLanguage": "en-US",
-    "isAccessibleForFree": true
-  }
-  </script>
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.newworldstandard.com"},
-      {"@type": "ListItem", "position": 2, "name": "{{category}}", "item": "https://www.newworldstandard.com/{{categorySlug}}"},
-      {"@type": "ListItem", "position": 3, "name": "{{title}}", "item": "https://www.newworldstandard.com/articles/{{slug}}"}
-    ]
-  }
-  </script>
+  <script type="application/ld+json">{{structuredData}}</script>
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23101211'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-weight='900' font-size='18' fill='%23E8DFD0'>N</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -75,6 +35,8 @@
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/article.css">
+  <link rel="stylesheet" href="/css/rich-article.css">
+  <link rel="stylesheet" href="/css/topics.css">
 </head>
 <body>
 
@@ -117,8 +79,8 @@
             {{authorAvatar}}
           </div>
           <div class="article-byline-info">
-            <span class="article-author-name" itemprop="author" itemscope itemtype="https://schema.org/Person">
-              <span itemprop="name">{{author}}</span>
+            <span class="article-author-name" itemprop="author" itemscope itemtype="https://schema.org/{{authorType}}">
+              {{authorName}}
             </span>
             <div class="article-byline-meta">
               <span>{{authorTitle}}</span>
@@ -163,14 +125,16 @@
       {{#if coverImage}}
       <div class="article-hero-image">
         <figure>
-          <img src="{{coverImage}}" alt="{{title}}" width="960" height="480" itemprop="image">
+          <img src="{{coverSrc}}" alt="{{coverAlt}}" width="960" height="480" itemprop="image">
         </figure>
       </div>
       {{/if}}
 
       <div class="article-body-wrap">
         <div class="article-body" itemprop="articleBody">
+          {{takeaways}}
           {{body}}
+          {{sources}}
         </div>
       </div>
 
@@ -189,7 +153,7 @@
           {{tags}}
         </div>
 
-        <div class="author-card" itemscope itemtype="https://schema.org/Person">
+        <div class="author-card" itemscope itemtype="https://schema.org/{{authorType}}">
           <div class="author-card-avatar">
             {{authorAvatar}}
           </div>
@@ -230,9 +194,8 @@
 
 <script src="/js/utils.js"></script>
 <script src="/js/likes.js"></script>
-<script src="/js/share.js"></script>
 <script>
-  nwsInitShare('{{title}} — New World Standard');
+  nwsInitShare({{shareTitle}});
   nwsInitLikes('{{slug}}');
 </script>
 

@@ -48,36 +48,7 @@ newworldstandard/
 
 ## Deployment
 
-### First deploy
-```bash
-# 1. Connect repo to Netlify (one time)
-# Go to netlify.com → Add new site → Import from GitHub → select this repo
-
-# 2. Install dependencies (for the serverless function)
-npm install
-
-# 3. Push to GitHub — Netlify auto-deploys
-git add .
-git commit -m "Initial deploy"
-git push origin main
-```
-
-### Daily workflow
-```bash
-# Always work on develop branch
-git checkout develop
-
-# Make your changes, then:
-git add .
-git commit -m "Describe what you changed"
-git push origin develop
-
-# When ready to go live:
-git checkout main
-git merge develop
-git push origin main
-# Netlify deploys automatically within 30 seconds
-```
+Cloudflare Pages builds the production GitHub branch with `npm run build` and serves `dist/`. Run `npm ci`, `npm test`, and `npm run build` before deploying. See the [editorial backend guide](docs/editorial.md) for database, account, and publishing configuration.
 
 ---
 
@@ -110,6 +81,8 @@ netlify dev
 ---
 
 ## Adding a New Article
+
+Use the [editorial dashboard workflow](docs/editorial.md) for new drafts, reviews and publishing. The manual steps below describe the legacy HTML workflow.
 
 1. Copy `article.html` → rename to match your slug, e.g. `articles/my-article-title.html`
 2. Update all meta tags (title, description, canonical URL, og:image, dates)

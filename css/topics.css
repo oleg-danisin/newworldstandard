@@ -1,0 +1,27 @@
+a.article-tag { color: var(--ink-mid); text-decoration: none; }
+a.article-tag:is(:hover, :focus-visible) { border-color: var(--wasabi-light); color: var(--ink); }
+.topic-masthead, .topic-footer { padding: 1.15rem clamp(1rem, 5vw, 4rem); border-bottom: 1px solid var(--rule-vis); }
+.topic-masthead a, .topic-footer a:first-child { color: var(--ink); font: bold 1.28rem/1.2 var(--serif); }
+.topic-main { width: min(100% - 2.4rem, 61rem); min-height: 68vh; margin: 0 auto; padding: clamp(2.15rem, 6vw, 5.25rem) 0; }
+.topic-breadcrumb { margin-bottom: .85rem; }
+.topic-breadcrumb a, .topic-footer a { color: var(--wasabi-light); }
+.topic-heading { padding-bottom: 1.8rem; border-bottom: 1px solid var(--rule-vis); }
+.topic-heading h1 { color: var(--ink); font: bold clamp(2.4rem, 7vw, 4.75rem)/1.04 var(--serif); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.topic-heading p { max-width: 63ch; margin-top: .7rem; color: var(--ink-mid); }
+.topic-directory, .topic-stories { margin: 0; padding: 0; list-style: none; }
+.topic-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0 1.65rem; }
+.topic-directory a { display: flex; justify-content: space-between; gap: .7rem; padding: .85rem 0; border-bottom: 1px solid var(--rule-vis); }
+.topic-directory strong { color: var(--ink); overflow-wrap: anywhere; }
+.topic-directory span { flex: none; color: var(--ink-mid); font-size: .83rem; }
+.topic-story { display: flex; align-items: flex-start; gap: clamp(.8rem, 3vw, 1.75rem); padding: 1.6rem 0; border-bottom: 1px solid var(--rule-vis); }
+.topic-story > div { min-width: 0; overflow-wrap: anywhere; }
+.topic-story h2 { color: var(--ink); font: bold clamp(1.4rem, 3vw, 2rem)/1.16 var(--serif); letter-spacing: -.023em; }
+.topic-story p { max-width: 67ch; margin-top: .45rem; color: var(--ink-mid); }
+.topic-byline { font-size: .83rem; }
+.topic-story img { width: clamp(6.5rem, 24vw, 14rem); height: auto; aspect-ratio: 5 / 3; object-fit: cover; border-radius: .35rem; }
+.topic-footer { display: flex; gap: 1.2rem; align-items: center; border-top: 1px solid var(--rule-vis); border-bottom: 0; }
+.topic-main a:hover { text-decoration: underline; text-underline-offset: .23em; }
+.topic-main a:focus-visible, a.article-tag:focus-visible { outline: 2px solid var(--wasabi-light); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .topic-story img { width: 5.6rem; }
+}

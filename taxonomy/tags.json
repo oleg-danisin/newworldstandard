@@ -1,0 +1,9 @@
+[
+  { "id": "ai-safety", "name": "AI Safety", "description": "", "archived": false, "aliases": [] },
+  { "id": "anthropic", "name": "Anthropic", "description": "", "archived": false, "aliases": [] },
+  { "id": "artificial-intelligence", "name": "Artificial Intelligence", "description": "", "archived": false, "aliases": [] },
+  { "id": "autonomous-weapons", "name": "Autonomous Weapons", "description": "", "archived": false, "aliases": [] },
+  { "id": "military-ethics", "name": "Military Ethics", "description": "", "archived": false, "aliases": [] },
+  { "id": "national-security", "name": "National Security", "description": "", "archived": false, "aliases": [] },
+  { "id": "pentagon", "name": "Pentagon", "description": "", "archived": false, "aliases": [] }
+]

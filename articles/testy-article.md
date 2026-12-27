@@ -1,4 +1,5 @@
 ---
+draft: true
 title: "Testy -Article "
 deck: AI has the potential to improve medical diagnostics, automate repetitive
   work, enhance decision-making, and create entirely new industries and jobs. If
