@@ -21,6 +21,12 @@ const passwordLink = fragment.get('invite_token')
   ? { action: 'invite', token: fragment.get('invite_token') }
   : fragment.get('recovery_token') && { action: 'reset', token: fragment.get('recovery_token') };
 if (passwordLink) history.replaceState(null, '', location.pathname + location.search);
+const dashboardPath = '/admin/';
+let position = history.state?.newsroomPosition ?? 0;
+let replay;
+let approvedPosition;
+let pendingSavedId;
+history.replaceState({ newsroomPosition: position }, '');
 
 let user;
 let story;
@@ -50,10 +56,7 @@ const dashboard = setupReviewDashboard({
   api, run, labels,
   canPublish: () => user?.publishEnabled !== false,
   openStory: (id, { publish = false } = {}) => navigate(async () => {
-    if (!sidebarLoaded) await loadStories();
-    await openStory(id);
-    await enterWorkspace();
-    $('#story-heading').focus();
+    await goTo({ id });
     if (publish && ['approved', 'publishing'].includes(story.status)) confirmPublication();
   }),
 });
@@ -88,7 +91,7 @@ function controls() {
   headline.readOnly = deck.readOnly = busy || !editing;
   composer.setEditable(!busy && editing);
   $('#format-toolbar').hidden = !editing;
-  for (const button of document.querySelectorAll('.top-actions button, .workflow-actions button, .editor-actions button, .queue button, .editor-dashboard button, #open-dashboard, #sign-out, #open-discovery, #manage-tags')) {
+  for (const button of document.querySelectorAll('.top-actions button, .workflow-actions button, .editor-actions button, .queue button, .editor-dashboard button, #sign-out, #open-discovery, #manage-tags')) {
     button.disabled = busy;
   }
   $('#choose-tags').hidden = !editing;
@@ -96,7 +99,9 @@ function controls() {
   $('#manage-tags').hidden = !user?.editor || !publishingAvailable;
   $('#dashboard-tags').hidden = !user?.editor || !publishingAvailable;
   $('#open-staff').hidden = !user?.superuser;
-  $('#open-dashboard').hidden = !user?.editor;
+  const workspaceNav = user?.editor && !$('#desk').hidden;
+  $('#open-dashboard').hidden = !workspaceNav;
+  $('#app-name').hidden = Boolean(workspaceNav);
   $('#open-subscribers').hidden = !user?.manageSubscribers;
   $('#save').hidden = !editing;
   $('#preview').hidden = !story;
@@ -146,42 +151,76 @@ function showSignIn() {
   $('#sign-in').hidden = false;
   listed.clear();
   sidebarLoaded = false;
-  show(null, { keepQuery: true });
+  show(null);
 }
 
-async function enterDashboard({ focus = false } = {}) {
+async function enterDashboard() {
   $('#desk').hidden = true;
   $('#toggle-queue').hidden = true;
   $('#staff-manager').hidden = true;
   staff.clear();
-  const url = new URL(location.href);
-  url.searchParams.delete('view');
-  history.replaceState(null, '', url);
   $('#editor-dashboard').hidden = false;
-  if (focus) $('#dashboard-heading').focus();
   await dashboard.load();
 }
 
-async function enterWorkspace() {
+function enterWorkspace() {
   $('#editor-dashboard').hidden = true;
   $('#staff-manager').hidden = true;
+  staff.clear();
   $('#desk').hidden = false;
   $('#toggle-queue').hidden = false;
-  if (!sidebarLoaded) await loadStories();
 }
 
-async function enterStaff({ focus = false } = {}) {
-  if (!user?.superuser) return;
+async function enterStaff() {
   $('#editor-dashboard').hidden = true;
   $('#desk').hidden = true;
   $('#toggle-queue').hidden = true;
-  const url = new URL(location.href);
-  url.searchParams.delete('story');
-  url.searchParams.set('view', 'staff');
-  history.replaceState(null, '', url);
   $('#staff-manager').hidden = false;
-  if (focus) $('#staff-heading').focus();
   await staff.load();
+}
+
+function readRoute() {
+  const params = new URLSearchParams(location.search);
+  if (user.superuser && params.get('view') === 'staff') return { view: 'staff' };
+  const id = params.get('story');
+  if (id) return { id };
+  return { view: user.editor && params.get('view') !== 'new' ? 'dashboard' : 'new' };
+}
+
+function writeRoute({ id, view }, replace) {
+  const url = new URL(dashboardPath, location.origin);
+  if (id) url.searchParams.set('story', id);
+  else if (view === 'staff' || view === 'new' && user.editor) url.searchParams.set('view', view);
+  if (url.href === location.href) return;
+  if (replace) history.replaceState({ newsroomPosition: position }, '', url);
+  else history.pushState({ newsroomPosition: ++position }, '', url);
+}
+
+async function renderRoute({ id, view }, focus) {
+  if (view === 'dashboard') {
+    show(null);
+    await enterDashboard();
+  } else if (view === 'staff') {
+    show(null);
+    await enterStaff();
+  } else {
+    if (!sidebarLoaded) await loadStories();
+    if (id) await openStory(id);
+    else show(null);
+    enterWorkspace();
+  }
+  controls();
+  if (!focus) return;
+  window.scrollTo(0, 0);
+  if (view === 'dashboard') $('#dashboard-heading').focus({ preventScroll: true });
+  else if (view === 'staff') $('#staff-heading').focus({ preventScroll: true });
+  else if (id) $('#story-heading').focus({ preventScroll: true });
+  else headline.focus({ preventScroll: true });
+}
+
+async function goTo(route, { replace = false, focus = true } = {}) {
+  await renderRoute(route, focus);
+  writeRoute(route, replace);
 }
 
 function setCover(path, change = true) {
@@ -201,7 +240,7 @@ function setCover(path, change = true) {
   if (change) markDirty();
 }
 
-function show(entry, { keepQuery = false } = {}) {
+function show(entry) {
   story = entry;
   dirty = false;
   clearTimeout(nextSave);
@@ -211,12 +250,6 @@ function show(entry, { keepQuery = false } = {}) {
   discoveryEditor.load(entry?.discovery);
   tagEditor.loadStory(entry);
   setCover(entry?.cover, false);
-  if (!keepQuery) {
-    const locationUrl = new URL(location.href);
-    if (entry) locationUrl.searchParams.set('story', entry.id);
-    else locationUrl.searchParams.delete('story');
-    history.replaceState(null, '', locationUrl);
-  }
   setQueue(false);
   $('#return-form').reset();
   if ($('#return-dialog').open) $('#return-dialog').close();
@@ -271,10 +304,7 @@ function renderList() {
     status.textContent = labels[entry.status];
     label.append(status);
     button.append(icon, label);
-    button.addEventListener('click', () => navigate(async () => {
-      await openStory(entry.id);
-      $('#story-heading').focus({ preventScroll: true });
-    }));
+    button.addEventListener('click', () => navigate(() => goTo({ id: entry.id })));
     item.append(button);
     return item;
   }));
@@ -291,7 +321,7 @@ async function loadStories(after) {
 }
 
 async function openStory(id) {
-  const { story: entry } = await api(`/stories/${id}`);
+  const { story: entry } = await api(`/stories/${encodeURIComponent(id)}`);
   listed.set(entry.id, entry);
   show(entry);
 }
@@ -302,20 +332,17 @@ async function signIn() {
   form.elements.category.replaceChildren(...session.categories.map(value => new Option(value, value)));
   for (const id of ['sign-in', 'choose-password', 'loading']) $(`#${id}`).hidden = true;
   $('#sign-out').hidden = false;
-  show(null, { keepQuery: true });
+  show(null);
   void tagEditor.refresh().catch(() => {});
-  const params = new URL(location.href).searchParams;
-  const id = params.get('story');
-  if (user.superuser && params.get('view') === 'staff') {
-    await enterStaff();
-    return;
+  const route = readRoute();
+  try {
+    await goTo(route, { replace: true, focus: false });
+  } catch (error) {
+    if (route.id && [403, 404].includes(error.status)) {
+      await goTo({ view: user.editor ? 'dashboard' : 'new' }, { replace: true, focus: false });
+    }
+    throw error;
   }
-  if (user.editor && !id) {
-    await enterDashboard();
-    return;
-  }
-  await enterWorkspace();
-  if (id) await openStory(id);
 }
 
 function markDirty() {
@@ -347,8 +374,9 @@ async function autosave() {
 }
 
 async function navigate(task) {
-  if (dirty && !headline.value.trim() && !confirm('Leave this untitled draft without saving?')) return;
+  if (busy || dirty && !headline.value.trim() && !confirm('Leave this untitled draft without saving?')) return;
   await run(async () => {
+    if (saving) await saving;
     if (dirty && headline.value.trim()) await saveDraft();
     await task();
   });
@@ -374,9 +402,8 @@ async function saveDraft() {
       : await api('/stories', 'POST', values);
     story = saved;
     dirty = revision !== currentRevision;
-    const url = new URL(location.href);
-    url.searchParams.set('story', saved.id);
-    history.replaceState(null, '', url);
+    if (history.state?.newsroomPosition === position) writeRoute({ id: saved.id }, true);
+    else pendingSavedId = saved.id;
     listed.set(saved.id, saved);
     showStoryState();
     controls();
@@ -443,20 +470,21 @@ $('#open-discovery').addEventListener('click', () => {
   discoveryEditor.open({ readOnly: Boolean(story && story.status !== 'draft') });
 });
 $('#story-search').addEventListener('input', renderList);
-$('#open-dashboard').addEventListener('click', () => navigate(async () => {
-  show(null);
-  await enterDashboard({ focus: true });
-}));
-$('#open-staff').addEventListener('click', () => navigate(() => enterStaff({ focus: true })));
-$('#staff-back').addEventListener('click', () => navigate(() => enterDashboard({ focus: true })));
-async function newStory() {
-  show(null);
-  await enterWorkspace();
-  headline.focus();
-}
+$('#open-dashboard').addEventListener('click', event => {
+  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  navigate(() => goTo({ view: 'dashboard' }));
+});
+$('#open-staff').addEventListener('click', () => navigate(() => goTo({ view: 'staff' })));
+$('#staff-back').addEventListener('click', () => navigate(() => goTo({ view: 'dashboard' })));
 for (const selector of ['#new-story', '#dashboard-new']) {
-  $(selector).addEventListener('click', () => navigate(newStory));
+  $(selector).addEventListener('click', () => navigate(() => goTo({ view: 'new' })));
 }
+$('.details-jump').addEventListener('click', event => {
+  event.preventDefault();
+  $('#story-details').scrollIntoView();
+  $('#story-details').focus({ preventScroll: true });
+});
 $('#more').addEventListener('click', () => run(() => loadStories(cursor)));
 $('#reload').addEventListener('click', () => {
   if (!dirty || confirm('Reload the saved story and discard changes in this tab?')) run(async () => {
@@ -534,6 +562,46 @@ $('#publish-form').addEventListener('submit', event => {
 });
 window.addEventListener('beforeunload', event => {
   if (dirty || saving) event.preventDefault();
+});
+
+window.addEventListener('popstate', event => {
+  const target = event.state?.newsroomPosition;
+  if (target === undefined) return;
+  if (!user) {
+    position = target;
+    return;
+  }
+  if (target === position) {
+    if (pendingSavedId) {
+      writeRoute({ id: pendingSavedId }, true);
+      pendingSavedId = undefined;
+    }
+    if (replay === undefined) return;
+    const next = replay;
+    replay = undefined;
+    navigate(() => {
+      approvedPosition = next;
+      history.go(next - position);
+    });
+    return;
+  }
+  if (target !== approvedPosition && (busy || dirty || saving)) {
+    // Save against the draft's own history entry before replaying Back or Forward.
+    replay = busy ? undefined : target;
+    history.go(position - target);
+    return;
+  }
+  approvedPosition = undefined;
+  const route = readRoute();
+  run(async () => {
+    try {
+      await renderRoute(route, true);
+      position = target;
+    } catch (error) {
+      history.go(position - target);
+      throw error;
+    }
+  });
 });
 
 if (passwordLink) {

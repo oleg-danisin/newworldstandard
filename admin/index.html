@@ -8,8 +8,8 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Newsroom · New World Standard</title>
-  <link rel="stylesheet" href="/admin/editorial.css">
-  <script type="module" src="/admin/editorial.js"></script>
+  <link rel="stylesheet" href="/admin/editorial.css?v=newsroom-navigation">
+  <script type="module" src="/admin/editorial.js?v=newsroom-navigation"></script>
 </head>
 <body>
   <header class="masthead">
@@ -17,7 +17,8 @@
       <button id="toggle-queue" type="button" class="quiet icon-only mobile-control" aria-expanded="false" aria-controls="story-queue" aria-label="Show stories" hidden><i data-lucide="panel-left"></i></button>
       <a href="/" class="brand"><span class="monogram" aria-hidden="true">N</span><span>New World Standard</span></a>
     </div>
-    <span class="app-name">Newsroom</span>
+    <span id="app-name" class="app-name">Newsroom</span>
+    <a id="open-dashboard" class="button quiet dashboard-back" href="/admin/" hidden><i data-lucide="arrow-left"></i>Editor dashboard</a>
     <div class="masthead-tools">
       <button id="open-subscribers" type="button" class="quiet" aria-haspopup="dialog" hidden><i data-lucide="users-round"></i>Subscribers</button>
       <button id="sign-out" type="button" class="quiet sign-out" aria-label="Sign out" hidden><i data-lucide="log-out"></i><span>Sign out</span></button>
@@ -114,7 +115,6 @@
       <section class="workspace" aria-labelledby="story-heading">
         <header class="workspace-bar">
           <div class="document-state">
-            <button id="open-dashboard" type="button" class="quiet dashboard-back" aria-label="Editor dashboard" hidden><i data-lucide="arrow-left"></i><span>Dashboard</span></button>
             <i data-lucide="file-text"></i><h2 id="story-heading" tabindex="-1">New story</h2>
             <span id="story-status" class="status" hidden></span>
           </div>
@@ -175,7 +175,7 @@
             <footer class="document-footer"><span id="word-count">0 words</span><span id="save-status"></span></footer>
           </div>
 
-          <aside id="story-details" class="inspector" aria-labelledby="details-heading">
+          <aside id="story-details" class="inspector" aria-labelledby="details-heading" tabindex="-1">
             <h2 id="details-heading">Story details</h2>
             <fieldset id="story-fields">
               <label>Byline<input name="author" placeholder="Add author name" maxlength="120"></label>
